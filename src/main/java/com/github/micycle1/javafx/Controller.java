@@ -1,0 +1,431 @@
+package com.github.micycle1.javafx;
+
+import static com.github.micycle1.main.Consts.notificationData.noInitialState;
+import static com.github.micycle1.main.PFLAP.p;
+
+import java.io.File;
+import java.net.URL;
+import java.util.Optional;
+import java.util.ResourceBundle;
+
+import javafx.application.Platform;
+import javafx.event.ActionEvent;
+import javafx.fxml.FXML;
+import javafx.fxml.Initializable;
+import javafx.scene.canvas.Canvas;
+import javafx.scene.control.Alert;
+import javafx.scene.control.Alert.AlertType;
+import javafx.scene.control.ButtonType;
+import javafx.scene.control.ColorPicker;
+import javafx.scene.control.Menu;
+import javafx.scene.control.MenuItem;
+import javafx.scene.control.TextInputDialog;
+import javafx.scene.image.ImageView;
+import javafx.scene.input.KeyCombination;
+import javafx.scene.layout.StackPane;
+import javafx.scene.paint.Color;
+import javafx.stage.FileChooser;
+import javafx.stage.FileChooser.ExtensionFilter;
+import javafx.stage.Stage;
+
+import com.github.micycle1.main.Consts;
+import com.github.micycle1.main.PFLAP;
+import com.github.micycle1.main.PFLAP.PApplet;
+import com.github.micycle1.main.Step;
+
+import com.github.micycle1.commands.deleteStates;
+import com.github.micycle1.commands.setColorBackground;
+import com.github.micycle1.commands.setColorState;
+import com.github.micycle1.commands.setColorStateSelected;
+import com.github.micycle1.commands.setColorTransition;
+import com.github.micycle1.automaton.MachineType;
+import com.github.micycle1.p5.Notification;
+import processing.javafx.Access;
+import processing.javafx.PSurfaceFX;
+
+public class Controller implements Initializable {
+
+	public static PSurfaceFX surface;
+	public static Stage stage;
+	private static final ExtensionFilter dat, png;
+
+	static {
+		dat = new FileChooser.ExtensionFilter("Machine files (*.dat)", "*.dat");
+		png = new FileChooser.ExtensionFilter("Image File", "*.png");
+	}
+
+	@FXML
+	private StackPane pflap;
+	@FXML
+	private MenuItem open, save, undo, redo, close, deleteSelection, selectAllStates, history;
+	@FXML
+	private MenuItem machine_DFA, machine_DPA, machine_mealy, machine_moore;
+	@FXML
+	public ColorPicker colourPicker_state, colourPicker_stateSelected, colourPicker_transition, colourPicker_background;
+	@FXML
+	private Menu machineMenu;
+
+	@Override
+	public void initialize(URL location, ResourceBundle resources) {
+		PApplet.controller = this;
+		Canvas canvas = (Canvas) surface.getNative();
+		Access.setContext(surface, canvas.getGraphicsContext2D());
+		pflap.getChildren().add(canvas);
+		canvas.widthProperty().bind(pflap.widthProperty());
+		canvas.heightProperty().bind(pflap.heightProperty());
+
+		undo.setDisable(true);
+		redo.setDisable(true);
+		machine_DFA.setDisable(true);
+
+		close.setAccelerator(KeyCombination.keyCombination("Esc"));
+
+		colourPicker_state.setValue(PFLAP.stateColour);
+		colourPicker_stateSelected.setValue(PFLAP.stateSelectedColour);
+		colourPicker_transition.setValue(PFLAP.transitionColour);
+		colourPicker_background.setValue(PFLAP.bgColour);
+
+		colourPicker_state.setOnAction((ActionEvent e) -> {
+			PApplet.app.history().buffer(new setColorState(colourPicker_state.getValue()));
+		});
+		colourPicker_stateSelected.setOnAction((ActionEvent e) -> {
+			PApplet.app.history().buffer(new setColorStateSelected(colourPicker_stateSelected.getValue()));
+		});
+		colourPicker_transition.setOnAction((ActionEvent e) -> {
+			PApplet.app.history().buffer(new setColorTransition(colourPicker_transition.getValue()));
+		});
+		colourPicker_background.setOnAction((ActionEvent e) -> {
+			PApplet.app.history().buffer(new setColorBackground(colourPicker_background.getValue()));
+		});
+
+		machineMenu.getItems().forEach(m -> m.setOnAction(event -> changeMachine(m)));
+	}
+
+	public void setUndoEnable(boolean b) {
+		undo.setDisable(!b);
+	}
+
+	public void setRedoEnable(boolean b) {
+		redo.setDisable(!b);
+	}
+
+	public void stepModeHelp() {
+		Platform.runLater(new Runnable() {
+			@Override
+			public void run() {
+				Alert alert = new Alert(AlertType.INFORMATION, Consts.helpStep, ButtonType.OK);
+				alert.initOwner(stage);
+				alert.setTitle("Help: Step Mode");
+				alert.setHeaderText("Help: Step Mode");
+				alert.showAndWait();
+			}
+		});
+	}
+
+	/*
+	 * File Menu
+	 */
+
+	@FXML
+	private void open() {
+		FileChooser fileChooser = new FileChooser();
+		fileChooser.setTitle("Open Machine File");
+		fileChooser.getExtensionFilters().add(dat);
+		fileChooser.setInitialDirectory(new File(System.getProperty("user.dir")));
+		File f = fileChooser.showOpenDialog(stage);
+		if (f != null) {
+			PApplet.app.load(f.getAbsolutePath());
+			machineMenu.getItems().forEach(m -> m.setDisable(false));
+			switch (PApplet.app.type()) {
+				case DFA :
+					machine_DFA.setDisable(true);
+					break;
+				case DPA :
+					machine_DPA.setDisable(true);
+					break;
+				case MEALY :
+					machine_mealy.setDisable(true);
+					break;
+				case MOORE :
+					machine_moore.setDisable(true);
+					break;
+				default :
+					break;
+			}
+		}
+	}
+
+	@FXML
+	private void save() {
+		FileChooser fileChooser = new FileChooser();
+		fileChooser.setTitle("Save Machine File");
+		fileChooser.getExtensionFilters().add(dat);
+		fileChooser.setInitialDirectory(new File(System.getProperty("user.dir")));
+		File f = fileChooser.showSaveDialog(stage);
+		if (f != null) {
+			PApplet.app.save(f.getAbsolutePath());
+		}
+	}
+
+	@FXML
+	private void close() {
+		p.exit();
+	}
+
+	/*
+	 * Edit Menu
+	 */
+
+	@FXML
+	private void undo() {
+		PApplet.app.history().undo();
+		syncUndoRedoEnable();
+	}
+
+	@FXML
+	private void redo() {
+		PApplet.app.history().redo();
+		syncUndoRedoEnable();
+	}
+
+	/**
+	 * Matches the two menu items to what the history can actually do. The index bottoms out at -1,
+	 * so testing it for {@code < -1} left Undo enabled with nothing left to undo.
+	 */
+	private void syncUndoRedoEnable() {
+		undo.setDisable(!PApplet.app.history().canUndo());
+		redo.setDisable(!PApplet.app.history().canRedo());
+	}
+
+	@FXML
+	private void reset() {
+		PFLAP.reset();
+	}
+
+	@FXML
+	private void deleteSelection() {
+		p.deleteSelection();
+	}
+
+	@FXML
+	private void selectAllStates() {
+		PApplet.view.selectAllStates();
+	}
+
+	@FXML
+	private void deleteAllStates() {
+		PApplet.app.history().buffer(new deleteStates(PApplet.app, PApplet.app.model().getStates()));
+	}
+
+	@FXML
+	private void invertSelection() {
+		PApplet.view.invertSelectedStates();
+	}
+
+	/*
+	 * View Menu
+	 */
+	
+	@FXML
+	private void fullscreen() {
+		stage.setFullScreen(!stage.isFullScreen());
+	}
+
+	@FXML
+	private void resetZoom() {
+		PFLAP.PApplet.setZoom(1);
+	}
+
+	@FXML
+	private void resetColors() {
+		PFLAP.stateColour = Color.rgb(255, 220, 0);
+		PFLAP.stateSelectedColour = Color.rgb(0, 35, 255);
+		PFLAP.transitionColour = Color.rgb(0, 0, 0);
+		PFLAP.bgColour = Color.rgb(255, 255, 255);
+	}
+
+	@FXML
+	private void saveAsImage() {
+		FileChooser fileChooser = new FileChooser();
+		fileChooser.setTitle("Save Stage as Image");
+		fileChooser.getExtensionFilters().add(png);
+		File file = fileChooser.showSaveDialog(stage);
+		if (file != null) {
+			String directory = file.getAbsoluteFile().toString();
+			p.saveFrame(directory);
+			Notification.addNotification("Screenshot", "Image saved to " + directory);
+		}
+	}
+
+	@FXML
+	private void machineInformation() {
+		String info = "Transitions: " + PApplet.app.model().nTransitions() + "\r\n" + "States: " + PApplet.app.model().nStates() + "\r\n" + "Type: "
+				+ PApplet.app.type();
+		Alert alert = new Alert(AlertType.INFORMATION, info, ButtonType.OK);
+		alert.initOwner(stage);
+		alert.setTitle("Machine Information");
+		alert.setHeaderText(null);
+		alert.showAndWait();
+	}
+
+	@FXML
+	/**
+	 * Toggle history-viewer.
+	 */
+	private void history() {
+		PApplet.historyList.toggleVisible();
+	}
+
+	/*
+	 * Machine Menu
+	 */
+
+	private void changeMachine(MenuItem i) {
+		machineMenu.getItems().forEach(m -> m.setDisable(false));
+		i.setDisable(true);
+		switch (i.getId()) {
+			case "machine_DFA" :
+				PFLAP.reset(MachineType.DFA);
+				break;
+			case "machine_DPA" :
+				PFLAP.reset(MachineType.DPA);
+				break;
+			case "machine_mealy" :
+				PFLAP.reset(MachineType.MEALY);
+				break;
+			case "machine_moore" :
+				PFLAP.reset(MachineType.MOORE);
+				break;
+			default :
+				break;
+		}
+	}
+
+	/*
+	 * Input Menu
+	 */
+
+	@FXML
+	private void step() {
+		if (PApplet.app.model().getInitialState() != -1) {
+			TextInputDialog dialog = new TextInputDialog("");
+			dialog.setTitle("Step By State Input");
+			dialog.setHeaderText(null);
+			dialog.setContentText("Machine Input:");
+			dialog.initOwner(stage);
+
+			Optional<String> result;
+			do {
+				dialog.getEditor().clear();
+				result = dialog.showAndWait();
+				if (!result.isPresent()) {
+					return;
+				}
+				if (result.get().contains(" ")) {
+					Notification.addNotification("Invalid Input", "Input cannot contain ' ' characters.");
+				}
+			} while (result.get().contains(" "));
+
+			if (PApplet.app.type().usesStack()) {
+				// todo
+				dialog.setTitle("Initial Stack Symbol Input");
+				dialog.setContentText("Stack Symbol Input");
+				Optional<String> stackSymbol;
+				do {
+					dialog.getEditor().clear();
+					stackSymbol = dialog.showAndWait();
+					if (!result.isPresent()) {
+						return;
+					}
+					if (stackSymbol.get().length() == 1) {
+						// todo test for lambda
+						PApplet.app.model().setDpaOptions(
+							PApplet.app.model().getDpaOptions().withInitialStackSymbol(stackSymbol.get().charAt(0)));
+						Step.beginStep(result.get());
+					} else {
+						Notification.addNotification("Invalid Stack Symbol",
+							"Initial Stack Symbol must be single character.");
+					}
+				} while (stackSymbol.get().length() != 1);
+			} else {
+				Step.beginStep(result.get());
+			}
+		} else {
+			Notification.addNotification(noInitialState);
+		}
+	}
+
+	@FXML
+	private void fastRun() {
+		if (PApplet.app.model().getInitialState() != -1) {
+			TextInputDialog dialog = new TextInputDialog("");
+			dialog.setTitle("Fast-Run Input");
+			dialog.setHeaderText(null);
+			dialog.setContentText("Machine Input:");
+			dialog.initOwner(stage);
+
+			Optional<String> result;
+			do {
+				dialog.getEditor().clear();
+				result = dialog.showAndWait();
+				if (!result.isPresent()) {
+					return;
+				}
+				if (result.get().contains(" ")) {
+					Notification.addNotification("Invalid Input", "Input cannot contain ' ' characters.");
+				}
+			} while (result.get().contains(" "));
+
+			if (PApplet.app.type().usesStack()) {
+				// todo
+				dialog.setTitle("Initial Stack Symbol Input");
+				dialog.setContentText("Stack Symbol Input");
+				Optional<String> stackSymbol;
+				do {
+					dialog.getEditor().clear();
+					stackSymbol = dialog.showAndWait();
+					if (!result.isPresent()) {
+						return;
+					}
+					if (stackSymbol.get().length() == 1) {
+						// todo test for lambda
+						PApplet.app.model().setDpaOptions(
+							PApplet.app.model().getDpaOptions().withInitialStackSymbol(stackSymbol.get().charAt(0)));
+						PApplet.app.runMachine(result.get());
+					} else {
+						Notification.addNotification("Invalid Stack Symbol",
+							"Initial Stack Symbol must be single character.");
+					}
+				} while (stackSymbol.get().length() != 1);
+			} else {
+				PApplet.app.runMachine(result.get());
+			}
+		} else {
+			Notification.addNotification(noInitialState);
+		}
+	}
+
+	/*
+	 * Help Menu
+	 */
+
+	@FXML
+	private void help() {
+		Alert alert = new Alert(AlertType.INFORMATION, Consts.helpPFLAP, ButtonType.OK);
+		alert.initOwner(stage);
+		alert.setTitle("Help");
+		alert.setHeaderText("Help");
+		alert.setGraphic(new ImageView("data/icon.png"));
+		alert.showAndWait();
+	}
+
+	@FXML
+	private void about() {
+		Alert alert = new Alert(AlertType.INFORMATION, Consts.about, ButtonType.OK);
+		alert.initOwner(stage);
+		alert.setTitle("About PFLAP");
+		alert.setHeaderText(Consts.title);
+		alert.setGraphic(new ImageView("data/icon.png"));
+		alert.showAndWait();
+	}
+}
