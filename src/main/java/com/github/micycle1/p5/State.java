@@ -22,7 +22,6 @@ import controlP5.Textfield;
 
 import com.github.micycle1.main.Consts;
 import com.github.micycle1.main.Functions;
-import com.github.micycle1.main.HistoryHandler;
 import com.github.micycle1.main.PFLAP;
 import com.github.micycle1.automaton.MachineType;
 
@@ -54,7 +53,7 @@ public class State {
 		return PFLAP.PApplet.app.type();
 	}
 
-	private static com.github.micycle1.automaton.AutomatonModel model() {
+	private static AutomatonModel model() {
 		return PFLAP.PApplet.app.model();
 	}
 

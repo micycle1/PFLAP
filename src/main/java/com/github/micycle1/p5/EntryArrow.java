@@ -22,14 +22,12 @@ import controlP5.CallbackListener;
 import controlP5.ControlP5;
 import controlP5.Textfield;
 
-import com.github.micycle1.main.HistoryHandler;
 import com.github.micycle1.main.PFLAP;
 
 import java.util.List;
 
 import com.github.micycle1.automaton.MachineType.EntryField;
 import com.github.micycle1.automaton.Transition;
-import com.github.micycle1.automaton.AutomatonModel;
 
 /**
  * Temporary arrow that displays between user adding arrow and entering transition info

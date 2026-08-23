@@ -29,7 +29,6 @@ import javafx.stage.FileChooser.ExtensionFilter;
 import javafx.stage.Stage;
 
 import com.github.micycle1.main.Consts;
-import com.github.micycle1.main.HistoryHandler;
 import com.github.micycle1.main.PFLAP;
 import com.github.micycle1.main.PFLAP.PApplet;
 import com.github.micycle1.main.Step;
@@ -39,9 +38,7 @@ import com.github.micycle1.commands.setColorBackground;
 import com.github.micycle1.commands.setColorState;
 import com.github.micycle1.commands.setColorStateSelected;
 import com.github.micycle1.commands.setColorTransition;
-import com.github.micycle1.automaton.AutomatonModel;
 import com.github.micycle1.automaton.MachineType;
-import com.github.micycle1.automaton.RunResult;
 import com.github.micycle1.p5.Notification;
 import processing.javafx.Access;
 import processing.javafx.PSurfaceFX;

@@ -22,12 +22,6 @@ import javafx.beans.value.ChangeListener;
 import javafx.beans.value.ObservableValue;
 import javafx.scene.paint.Color;
 
-import com.github.micycle1.automaton.machines.DFA;
-import com.github.micycle1.automaton.machines.DPA;
-import com.github.micycle1.automaton.machines.Mealy;
-import com.github.micycle1.automaton.machines.Moore;
-
-import com.github.micycle1.automaton.AutomatonModel;
 import com.github.micycle1.automaton.MachineType;
 
 import com.github.micycle1.p5.AbstractArrow;
@@ -56,7 +50,6 @@ public final class PFLAP {
 
 	public static ControlP5 cp5;
 	public static ControlFont cp5Font;
-
 
 	/**
 	 * The machine type the next reset will build. Not the current type -- ask
@@ -99,7 +92,9 @@ public final class PFLAP {
 		private double zoomPanScalep;
 
 		/**
-		 * The composition root. One static, replacing the tangle of them this class used to hold.
+		 * The composition root: owns the model, view, history and step session. Reachable as a
+		 * static because the surrounding statics (p, cp5, view, controller, historyList, the colour
+		 * fields) have not been folded into it yet.
 		 */
 		public static ApplicationController app;
 		public static View view;

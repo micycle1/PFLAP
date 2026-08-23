@@ -13,7 +13,6 @@ import controlP5.ControlP5;
 import controlP5.ListBox;
 
 import com.github.micycle1.main.Functions;
-import com.github.micycle1.main.HistoryHandler;
 import com.github.micycle1.main.PFLAP;
 import com.github.micycle1.main.PFLAP.PApplet;
 import com.github.micycle1.automaton.Transition;
