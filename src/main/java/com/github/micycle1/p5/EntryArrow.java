@@ -25,8 +25,8 @@ import controlP5.Textfield;
 import com.github.micycle1.main.HistoryHandler;
 import com.github.micycle1.main.PFLAP;
 
-import com.github.micycle1.model.LogicalTransition;
-import com.github.micycle1.model.Model;
+import com.github.micycle1.automaton.Transition;
+import com.github.micycle1.automaton.AutomatonModel;
 
 /**
  * Temporary arrow that displays between user adding arrow and entering transition info
@@ -142,9 +142,9 @@ public final class EntryArrow {
 				stackPush = testForLambda(transitionSymbolEntry.getStringValue());
 		}
 
-		LogicalTransition t = new LogicalTransition(headID, tailID, transitionSymbol, stackPop, stackPush);
+		Transition t = new Transition(headID, tailID, transitionSymbol, stackPop, stackPush);
 
-		if (Model.assureUniqueTransition(t)) {
+		if (AutomatonModel.assureUniqueTransition(t)) {
 			HistoryHandler.buffer(new addTransition(t));
 			transitionSymbolEntry.hide();
 		} else {

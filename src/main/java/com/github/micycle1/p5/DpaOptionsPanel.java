@@ -6,12 +6,12 @@ import controlP5.Toggle;
 
 import com.github.micycle1.main.Functions;
 import com.github.micycle1.main.PFLAP;
-import com.github.micycle1.model.Model;
+import com.github.micycle1.automaton.AutomatonModel;
 
 /**
  * The acceptance-mode toggles for a DPA. These used to be static fields of the DPA machine class,
  * which made the machine depend on a live controlP5 environment. The widgets live here now and write
- * plain {@link com.github.micycle1.model.DpaOptions DpaOptions} into the model; the machine reads
+ * plain {@link com.github.micycle1.automaton.DpaOptions DpaOptions} into the model; the machine reads
  * that data.
  * <p>
  * At least one mode is always selected: turning one off turns the other on.
@@ -24,7 +24,7 @@ public final class DpaOptionsPanel {
 		// @formatter:off
 		acceptByStackEmpty =
 				PFLAP.cp5.addToggle("Accept by\nEmpty Stack")
-				.setValue(Model.getDpaOptions().acceptByEmptyStack())
+				.setValue(AutomatonModel.getDpaOptions().acceptByEmptyStack())
 				.setColorLabel(0)
 				.setPosition(5, 5)
 				.setWidth(80)
@@ -34,7 +34,7 @@ public final class DpaOptionsPanel {
 				;
 		acceptByAcceptState =
 				PFLAP.cp5.addToggle("Accept by\nAccepting State")
-				.setValue(Model.getDpaOptions().acceptByAcceptingState())
+				.setValue(AutomatonModel.getDpaOptions().acceptByAcceptingState())
 				.setColorLabel(0)
 				.setPosition(5, 55)
 				.setWidth(80)
@@ -72,7 +72,7 @@ public final class DpaOptionsPanel {
 	 * Writes the widget state into the model, preserving the initial stack symbol.
 	 */
 	private void publish() {
-		Model.setDpaOptions(Model.getDpaOptions().withAcceptByEmptyStack(acceptByStackEmpty.getBooleanValue())
+		AutomatonModel.setDpaOptions(AutomatonModel.getDpaOptions().withAcceptByEmptyStack(acceptByStackEmpty.getBooleanValue())
 				.withAcceptByAcceptingState(acceptByAcceptState.getBooleanValue()));
 	}
 
@@ -82,9 +82,9 @@ public final class DpaOptionsPanel {
 	}
 
 	public void show() {
-		// Model.reset() restored the option defaults; re-sync the widgets to them.
-		acceptByStackEmpty.setValue(Model.getDpaOptions().acceptByEmptyStack());
-		acceptByAcceptState.setValue(Model.getDpaOptions().acceptByAcceptingState());
+		// AutomatonModel.reset() restored the option defaults; re-sync the widgets to them.
+		acceptByStackEmpty.setValue(AutomatonModel.getDpaOptions().acceptByEmptyStack());
+		acceptByAcceptState.setValue(AutomatonModel.getDpaOptions().acceptByAcceptingState());
 		acceptByStackEmpty.show();
 		acceptByAcceptState.show();
 	}

@@ -22,12 +22,12 @@ import javafx.beans.value.ChangeListener;
 import javafx.beans.value.ObservableValue;
 import javafx.scene.paint.Color;
 
-import com.github.micycle1.machines.DFA;
-import com.github.micycle1.machines.DPA;
-import com.github.micycle1.machines.Mealy;
-import com.github.micycle1.machines.Moore;
+import com.github.micycle1.automaton.machines.DFA;
+import com.github.micycle1.automaton.machines.DPA;
+import com.github.micycle1.automaton.machines.Mealy;
+import com.github.micycle1.automaton.machines.Moore;
 
-import com.github.micycle1.model.Model;
+import com.github.micycle1.automaton.AutomatonModel;
 
 import com.github.micycle1.p5.AbstractArrow;
 import com.github.micycle1.p5.DpaOptionsPanel;
@@ -174,7 +174,7 @@ public final class PFLAP {
 			cp5.setFont(PFLAP.cp5Font);
 			mode = modes.DFA;
 			view = new View(this);
-			Model.addListener(view);
+			AutomatonModel.addListener(view);
 			dpaOptionsPanel = new DpaOptionsPanel();
 			dpaOptionsPanel.hide();
 			historyList = new HistoryList();
@@ -270,17 +270,17 @@ public final class PFLAP {
 			dpaOptionsPanel.hide();
 			switch (mode) {
 				case DFA :
-					Model.reset(new DFA());
+					AutomatonModel.reset(new DFA());
 					break;
 				case DPA :
-					Model.reset(new DPA());
+					AutomatonModel.reset(new DPA());
 					dpaOptionsPanel.show();
 					break;
 				case MEALY :
-					Model.reset(new Mealy());
+					AutomatonModel.reset(new Mealy());
 					break;
 				case MOORE :
-					Model.reset(new Moore());
+					AutomatonModel.reset(new Moore());
 					break;
 				default :
 					break;

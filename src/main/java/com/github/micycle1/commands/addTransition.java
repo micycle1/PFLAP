@@ -1,24 +1,24 @@
 package com.github.micycle1.commands;
 
-import com.github.micycle1.model.LogicalTransition;
-import com.github.micycle1.model.Model;
+import com.github.micycle1.automaton.Transition;
+import com.github.micycle1.automaton.AutomatonModel;
 
 public final class addTransition implements Command {
 
-	private final LogicalTransition t;
+	private final Transition t;
 	
-	public addTransition(LogicalTransition t) {
+	public addTransition(Transition t) {
 		this.t = t;
 	}
 
 	@Override
 	public void execute() {
-		Model.addTransition(t);
+		AutomatonModel.addTransition(t);
 	}
 
 	@Override
 	public void undo() {
-		Model.deleteTransition(t);
+		AutomatonModel.deleteTransition(t);
 	}
 
 	@Override

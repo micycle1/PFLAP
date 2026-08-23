@@ -1,9 +1,9 @@
-package com.github.micycle1.model;
+package com.github.micycle1.automaton;
 
-import static com.github.micycle1.model.ModelFixture.state;
-import static com.github.micycle1.model.ModelFixture.transition;
-import static com.github.micycle1.model.ModelFixture.with;
-import static com.github.micycle1.model.Symbols.LAMBDA;
+import static com.github.micycle1.automaton.ModelFixture.state;
+import static com.github.micycle1.automaton.ModelFixture.transition;
+import static com.github.micycle1.automaton.ModelFixture.with;
+import static com.github.micycle1.automaton.Symbols.LAMBDA;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -16,9 +16,9 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
-import com.github.micycle1.machines.DFA;
+import com.github.micycle1.automaton.machines.DFA;
 
-class ModelTest {
+class AutomatonModelTest {
 
 	@BeforeEach
 	void setUp() {
@@ -29,39 +29,39 @@ class ModelTest {
 	void resetEmptiesTheGraph() {
 		state();
 		state();
-		assertEquals(2, Model.nStates());
+		assertEquals(2, AutomatonModel.nStates());
 
-		Model.reset(new DFA());
-		assertEquals(0, Model.nStates());
-		assertEquals(0, Model.nTransitions());
-		assertEquals(-1, Model.getInitialState());
+		AutomatonModel.reset(new DFA());
+		assertEquals(0, AutomatonModel.nStates());
+		assertEquals(0, AutomatonModel.nTransitions());
+		assertEquals(-1, AutomatonModel.getInitialState());
 	}
 
 	@Test
 	void resetRestoresTheDefaultDpaOptions() {
-		Model.setDpaOptions(new DpaOptions(false, true, 'Z'));
-		Model.reset(new DFA());
-		assertEquals(DpaOptions.defaults(), Model.getDpaOptions());
+		AutomatonModel.setDpaOptions(new DpaOptions(false, true, 'Z'));
+		AutomatonModel.reset(new DFA());
+		assertEquals(DpaOptions.defaults(), AutomatonModel.getDpaOptions());
 	}
 
 	@Test
 	void idsAreHandedOutSequentially() {
-		assertEquals(0, Model.getNextIdAndInc());
-		assertEquals(1, Model.getNextIdAndInc());
-		assertEquals(1, Model.getLastID());
+		assertEquals(0, AutomatonModel.getNextIdAndInc());
+		assertEquals(1, AutomatonModel.getNextIdAndInc());
+		assertEquals(1, AutomatonModel.getLastID());
 	}
 
 	@Test
 	@DisplayName("BUG (preserved): the ID counter and the state count diverge after a delete")
 	void idCounterDivergesFromStateCountAfterADelete() {
 		int q0 = state(), q1 = state();
-		Model.deleteState(q0);
+		AutomatonModel.deleteState(q0);
 
-		assertEquals(1, Model.nStates());
+		assertEquals(1, AutomatonModel.nStates());
 		// The view seeds a new State's abstractID from liveStates.size() while the map key comes
 		// from getNextIdAndInc(), so after a delete the two disagree -- see View.newState.
-		assertEquals(2, Model.getNextIdAndInc());
-		assertTrue(Model.getStates().contains(q1));
+		assertEquals(2, AutomatonModel.getNextIdAndInc());
+		assertTrue(AutomatonModel.getStates().contains(q1));
 	}
 
 	@Test
@@ -69,10 +69,10 @@ class ModelTest {
 		int q0 = state(), q1 = state(), q2 = state();
 		transition(q0, q1, 'a');
 		transition(q1, q2, 'b');
-		assertEquals(2, Model.nTransitions());
+		assertEquals(2, AutomatonModel.nTransitions());
 
-		Model.deleteState(q1);
-		assertEquals(0, Model.nTransitions());
+		AutomatonModel.deleteState(q1);
+		assertEquals(0, AutomatonModel.nTransitions());
 	}
 
 	@Test
@@ -82,29 +82,29 @@ class ModelTest {
 		transition(q1, q2, 'b');
 		transition(q0, q2, 'c');
 
-		assertEquals(2, Model.getConnectingTransitions(q1).size());
+		assertEquals(2, AutomatonModel.getConnectingTransitions(q1).size());
 	}
 
 	@Test
 	void deletingATransitionLeavesItsStatesInPlace() {
 		int q0 = state(), q1 = state();
-		LogicalTransition t = new LogicalTransition(q1, q0, 'a', LAMBDA, "");
-		Model.addTransition(t);
-		Model.deleteTransition(t);
+		Transition t = new Transition(q1, q0, 'a', LAMBDA, "");
+		AutomatonModel.addTransition(t);
+		AutomatonModel.deleteTransition(t);
 
-		assertEquals(0, Model.nTransitions());
-		assertEquals(2, Model.nStates());
+		assertEquals(0, AutomatonModel.nTransitions());
+		assertEquals(2, AutomatonModel.nStates());
 	}
 
 	@Test
 	void stateOutputDefaultsToEmptyAndSurvivesDeletion() {
 		int q0 = state();
-		assertEquals("", Model.getStateOutput(q0));
+		assertEquals("", AutomatonModel.getStateOutput(q0));
 
-		Model.setStateOutput(q0, "x");
-		Model.deleteState(q0);
+		AutomatonModel.setStateOutput(q0, "x");
+		AutomatonModel.deleteState(q0);
 		// Deliberate: the view parks the deleted state for undo, so its output must survive.
-		assertEquals("x", Model.getStateOutput(q0));
+		assertEquals("x", AutomatonModel.getStateOutput(q0));
 	}
 
 	@Nested
@@ -115,7 +115,7 @@ class ModelTest {
 			int q0 = state(), q1 = state();
 			transition(q0, q1, 'a');
 
-			assertFalse(Model.assureUniqueTransition(new LogicalTransition(q1, q0, 'a', LAMBDA, "")));
+			assertFalse(AutomatonModel.assureUniqueTransition(new Transition(q1, q0, 'a', LAMBDA, "")));
 		}
 
 		@Test
@@ -123,7 +123,7 @@ class ModelTest {
 			int q0 = state(), q1 = state();
 			transition(q0, q1, 'a');
 
-			assertTrue(Model.assureUniqueTransition(new LogicalTransition(q0, q1, 'a', LAMBDA, "")));
+			assertTrue(AutomatonModel.assureUniqueTransition(new Transition(q0, q1, 'a', LAMBDA, "")));
 		}
 
 		@Test
@@ -131,8 +131,8 @@ class ModelTest {
 			int q0 = state(), q1 = state();
 			transition(q0, q1, 'a', 'Z', "");
 
-			assertTrue(Model.assureUniqueTransition(new LogicalTransition(q1, q0, 'a', 'Y', "")));
-			assertTrue(Model.assureUniqueTransition(new LogicalTransition(q1, q0, 'a', 'Z', "A")));
+			assertTrue(AutomatonModel.assureUniqueTransition(new Transition(q1, q0, 'a', 'Y', "")));
+			assertTrue(AutomatonModel.assureUniqueTransition(new Transition(q1, q0, 'a', 'Z', "A")));
 		}
 	}
 
@@ -144,7 +144,7 @@ class ModelTest {
 
 		@org.junit.jupiter.api.AfterEach
 		void deregister() {
-			Model.removeListener(listener);
+			AutomatonModel.removeListener(listener);
 		}
 
 		@BeforeEach
@@ -166,14 +166,14 @@ class ModelTest {
 					events.add("removed:" + id);
 				}
 			};
-			Model.addListener(listener);
+			AutomatonModel.addListener(listener);
 		}
 
 		@Test
 		void mutationsAreAnnounced() {
 			int q0 = state(), q1 = state();
 			transition(q0, q1, 'a');
-			Model.deleteState(q1);
+			AutomatonModel.deleteState(q1);
 
 			assertEquals(List.of("added:0", "added:1", "transitions", "removed:1"), events);
 		}
@@ -183,10 +183,10 @@ class ModelTest {
 			int q0 = state(), q1 = state();
 			events.clear();
 
-			ArrayList<LogicalTransition> batch = new ArrayList<>();
-			batch.add(new LogicalTransition(q1, q0, 'a', LAMBDA, ""));
-			batch.add(new LogicalTransition(q1, q0, 'b', LAMBDA, ""));
-			Model.addTransition(batch);
+			ArrayList<Transition> batch = new ArrayList<>();
+			batch.add(new Transition(q1, q0, 'a', LAMBDA, ""));
+			batch.add(new Transition(q1, q0, 'b', LAMBDA, ""));
+			AutomatonModel.addTransition(batch);
 
 			assertEquals(List.of("transitions"), events);
 		}

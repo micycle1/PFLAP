@@ -66,11 +66,11 @@ public class Notification {
 	
 	public static void addStateInfoNotification(State s) {
 		int state = com.github.micycle1.main.PFLAP.PApplet.view.getIDByState(s);
-		int degree = com.github.micycle1.model.Model.transitionGraph.degree(state);
-		int inDegree = com.github.micycle1.model.Model.transitionGraph.inDegree(state);
-		int outDegree = com.github.micycle1.model.Model.transitionGraph.outDegree(state);
+		int degree = com.github.micycle1.automaton.AutomatonModel.transitionGraph.degree(state);
+		int inDegree = com.github.micycle1.automaton.AutomatonModel.transitionGraph.inDegree(state);
+		int outDegree = com.github.micycle1.automaton.AutomatonModel.transitionGraph.outDegree(state);
 		HashSet<Integer> reachable = new HashSet<Integer>(
-				Graphs.reachableNodes(com.github.micycle1.model.Model.transitionGraph.asGraph(), state));
+				Graphs.reachableNodes(com.github.micycle1.automaton.AutomatonModel.transitionGraph.asGraph(), state));
 		reachable.remove(state);
 		notifications.add(new Notification("State Information",
 				"State ID: " + s.getID() + "\n" + "Degree: " + degree + "\n" + "In-Degree: " + inDegree + "\n"

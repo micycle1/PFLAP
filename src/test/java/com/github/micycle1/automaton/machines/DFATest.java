@@ -1,10 +1,10 @@
-package com.github.micycle1.machines;
+package com.github.micycle1.automaton.machines;
 
-import static com.github.micycle1.model.ModelFixture.accepting;
-import static com.github.micycle1.model.ModelFixture.initial;
-import static com.github.micycle1.model.ModelFixture.state;
-import static com.github.micycle1.model.ModelFixture.transition;
-import static com.github.micycle1.model.ModelFixture.with;
+import static com.github.micycle1.automaton.ModelFixture.accepting;
+import static com.github.micycle1.automaton.ModelFixture.initial;
+import static com.github.micycle1.automaton.ModelFixture.state;
+import static com.github.micycle1.automaton.ModelFixture.transition;
+import static com.github.micycle1.automaton.ModelFixture.with;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -13,8 +13,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import com.github.micycle1.model.Outcome;
-import com.github.micycle1.model.StepResult;
+import com.github.micycle1.automaton.Outcome;
+import com.github.micycle1.automaton.StepResult;
 
 class DFATest {
 
@@ -170,7 +170,7 @@ class DFATest {
 	void noInitialStateThrows() {
 		int q0 = state();
 		accepting(q0);
-		// Model.getInitialState() is -1, which is not a node, so Guava rejects the outEdges lookup.
+		// AutomatonModel.getInitialState() is -1, which is not a node, so Guava rejects the outEdges lookup.
 		org.junit.jupiter.api.Assertions.assertThrows(IllegalArgumentException.class, () -> machine.run("a"));
 	}
 }

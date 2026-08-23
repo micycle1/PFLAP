@@ -1,4 +1,4 @@
-package com.github.micycle1.model;
+package com.github.micycle1.automaton;
 
 /**
  * The result of a fast-run. Returned by the machine rather than pushed into the GUI, so that

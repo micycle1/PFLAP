@@ -1,6 +1,6 @@
 package com.github.micycle1.commands;
 
-import com.github.micycle1.model.Model;
+import com.github.micycle1.automaton.AutomatonModel;
 
 public class toggleAccepting implements Command {
 	
@@ -12,21 +12,21 @@ public class toggleAccepting implements Command {
 
 	@Override
 	public void execute() {
-		if (Model.acceptingStates.contains(s)) {
-			Model.acceptingStates.remove(s);
+		if (AutomatonModel.acceptingStates.contains(s)) {
+			AutomatonModel.acceptingStates.remove(s);
 		}
 		else {
-			Model.acceptingStates.add(s);
+			AutomatonModel.acceptingStates.add(s);
 		}
 	}
 
 	@Override
 	public void undo() {
-		if (Model.acceptingStates.contains(s)) {
-			Model.acceptingStates.remove(s);
+		if (AutomatonModel.acceptingStates.contains(s)) {
+			AutomatonModel.acceptingStates.remove(s);
 		}
 		else {
-			Model.acceptingStates.add(s);
+			AutomatonModel.acceptingStates.add(s);
 		}
 	}
 

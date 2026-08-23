@@ -1,4 +1,4 @@
-package com.github.micycle1.model;
+package com.github.micycle1.automaton;
 
 /**
  * The result of a single step. Returned by the machine rather than pushed into the GUI, replacing

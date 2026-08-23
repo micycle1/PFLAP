@@ -1,11 +1,11 @@
-package com.github.micycle1.machines;
+package com.github.micycle1.automaton.machines;
 
-import com.github.micycle1.model.LogicalTransition;
-import com.github.micycle1.model.Machine;
-import com.github.micycle1.model.Model;
-import com.github.micycle1.model.Outcome;
-import com.github.micycle1.model.RunResult;
-import com.github.micycle1.model.StepResult;
+import com.github.micycle1.automaton.Transition;
+import com.github.micycle1.automaton.Machine;
+import com.github.micycle1.automaton.AutomatonModel;
+import com.github.micycle1.automaton.Outcome;
+import com.github.micycle1.automaton.RunResult;
+import com.github.micycle1.automaton.StepResult;
 
 /**
  * <p><b>Deterministic Finite Automaton</b></p>
@@ -23,13 +23,13 @@ public class DFA implements Machine {
 	@Override
 	public RunResult run(String input) { // todo lambda
 
-		int s = Model.getInitialState();
+		int s = AutomatonModel.getInitialState();
 		char symbol;
 
 		while (!(input.isEmpty())) {
 			symbol = input.charAt(0);
 			boolean ok = false;
-			for (LogicalTransition t : Model.transitionGraph.outEdges(s)) {
+			for (Transition t : AutomatonModel.transitionGraph.outEdges(s)) {
 				if (t.getSymbol() == symbol) {
 					input = input.substring(1);
 					s = t.head;
@@ -41,7 +41,7 @@ public class DFA implements Machine {
 				return RunResult.of(Outcome.FAIL);
 			}
 		}
-		if (Model.acceptingStates.contains(s)) {
+		if (AutomatonModel.acceptingStates.contains(s)) {
 			return RunResult.of(Outcome.SUCCESS);
 		} else {
 			return RunResult.of(Outcome.NOTACCEPTING);
@@ -50,7 +50,7 @@ public class DFA implements Machine {
 
 	@Override
 	public StepResult beginStep(String input) {
-		stepState = Model.getInitialState();
+		stepState = AutomatonModel.getInitialState();
 		stepInput = input;
 		stepIndex = 0;
 		return StepResult.running(stepState);
@@ -64,7 +64,7 @@ public class DFA implements Machine {
 			char symbol = stepInput.charAt(stepIndex);
 
 			boolean ok = false;
-			for (LogicalTransition t : Model.transitionGraph.outEdges(prevState)) {
+			for (Transition t : AutomatonModel.transitionGraph.outEdges(prevState)) {
 				if (t.getSymbol() == symbol) {
 					stepState = t.head;
 					ok = true;
@@ -78,7 +78,7 @@ public class DFA implements Machine {
 			return StepResult.running(stepState);
 
 		} else {
-			StepResult r = StepResult.terminated(prevState, Model.isAccepting(stepState));
+			StepResult r = StepResult.terminated(prevState, AutomatonModel.isAccepting(stepState));
 			stepState = prevState;
 			return r;
 		}

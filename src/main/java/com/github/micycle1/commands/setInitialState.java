@@ -1,24 +1,24 @@
 package com.github.micycle1.commands;
 
-import com.github.micycle1.model.Model;
+import com.github.micycle1.automaton.AutomatonModel;
 
 public class setInitialState implements Command {
 
 	private final int previousInitial, newInitial;
 
 	public setInitialState(int s) {
-		previousInitial = Model.getInitialState();
+		previousInitial = AutomatonModel.getInitialState();
 		newInitial = s;
 	}
 
 	@Override
 	public void execute() {
-		Model.setInitialState(newInitial);
+		AutomatonModel.setInitialState(newInitial);
 	}
 
 	@Override
 	public void undo() {
-		Model.setInitialState(previousInitial);
+		AutomatonModel.setInitialState(previousInitial);
 	}
 
 	@Override

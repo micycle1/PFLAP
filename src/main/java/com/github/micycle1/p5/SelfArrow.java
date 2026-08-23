@@ -11,7 +11,7 @@ import static processing.core.PApplet.sin;
 
 import java.util.ArrayList;
 
-import com.github.micycle1.model.LogicalTransition;
+import com.github.micycle1.automaton.Transition;
 import processing.core.PApplet;
 import processing.core.PConstants;
 import processing.core.PVector;
@@ -22,7 +22,7 @@ public class SelfArrow extends AbstractArrow {
 	private final float selfTransitionAngle;
 	private float selfBezierAngle, textSize;
 
-	public SelfArrow(State s, ArrayList<LogicalTransition> t) {
+	public SelfArrow(State s, ArrayList<Transition> t) {
 		super(s, s, t);
 		selfTransitionAngle = radians((s.getID() * 50));
 		update();

@@ -1,4 +1,4 @@
-package com.github.micycle1.model;
+package com.github.micycle1.automaton;
 
 /**
  * Notified when the model changes, so that a view can re-render.

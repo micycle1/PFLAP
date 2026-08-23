@@ -1,4 +1,4 @@
-package com.github.micycle1.model;
+package com.github.micycle1.automaton;
 
 /**
  * A machine that runs over the model's transition graph.

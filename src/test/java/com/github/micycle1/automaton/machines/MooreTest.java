@@ -1,10 +1,10 @@
-package com.github.micycle1.machines;
+package com.github.micycle1.automaton.machines;
 
-import static com.github.micycle1.model.ModelFixture.initial;
-import static com.github.micycle1.model.ModelFixture.output;
-import static com.github.micycle1.model.ModelFixture.state;
-import static com.github.micycle1.model.ModelFixture.transition;
-import static com.github.micycle1.model.ModelFixture.with;
+import static com.github.micycle1.automaton.ModelFixture.initial;
+import static com.github.micycle1.automaton.ModelFixture.output;
+import static com.github.micycle1.automaton.ModelFixture.state;
+import static com.github.micycle1.automaton.ModelFixture.transition;
+import static com.github.micycle1.automaton.ModelFixture.with;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -14,8 +14,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import com.github.micycle1.model.Outcome;
-import com.github.micycle1.model.StepResult;
+import com.github.micycle1.automaton.Outcome;
+import com.github.micycle1.automaton.StepResult;
 
 /**
  * A Moore machine's output symbol belongs to the state, not the transition. It used to be read out

@@ -1,4 +1,4 @@
-package com.github.micycle1.model;
+package com.github.micycle1.automaton;
 
 /**
  * The verdict of running a machine to completion on an input.

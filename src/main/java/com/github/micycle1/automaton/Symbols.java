@@ -1,4 +1,4 @@
-package com.github.micycle1.model;
+package com.github.micycle1.automaton;
 
 /**
  * Symbols with meaning to the machines themselves, as opposed to presentation constants.

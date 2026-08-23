@@ -1,4 +1,4 @@
-package com.github.micycle1.model;
+package com.github.micycle1.automaton;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -10,16 +10,16 @@ import java.util.Set;
 import com.google.common.graph.MutableNetwork;
 import com.google.common.graph.NetworkBuilder;
 
-import com.github.micycle1.machines.DFA;
+import com.github.micycle1.automaton.machines.DFA;
 
 /**
  * Contains live machine, and data needed by machine to run
  * @author micycle1
  */
-public final class Model {
+public final class AutomatonModel {
 
 	private static Machine m = new DFA(); // runs on model data
-	public static MutableNetwork<Integer, LogicalTransition> transitionGraph; // logical transitions
+	public static MutableNetwork<Integer, Transition> transitionGraph; // logical transitions
 
 	private static int initialState = -1; // -1 = none
 	public static final HashSet<Integer> acceptingStates;
@@ -68,7 +68,7 @@ public final class Model {
 	 * survive a machine change.
 	 */
 	public static void reset(Machine m) {
-		Model.m = m;
+		AutomatonModel.m = m;
 		transitionGraph = NetworkBuilder.directed().allowsParallelEdges(true).expectedNodeCount(50)
 				.expectedEdgeCount(200).allowsSelfLoops(true).build();
 		acceptingStates.clear();
@@ -98,8 +98,8 @@ public final class Model {
 		return m.stepBackward(s);
 	}
 
-	public static boolean assureUniqueTransition(LogicalTransition t) { // does this work for all?
-		for (LogicalTransition a : transitionGraph.outEdges(t.getTail())) {
+	public static boolean assureUniqueTransition(Transition t) { // does this work for all?
+		for (Transition a : transitionGraph.outEdges(t.getTail())) {
 			if (a.getSymbol() == t.getSymbol() && a.getStackPop() == t.getStackPop()
 					&& a.getStackPush().equals(t.getStackPush())) {
 				return false;
@@ -108,25 +108,25 @@ public final class Model {
 		return true;
 	}
 
-	public static void addTransition(LogicalTransition t) {
+	public static void addTransition(Transition t) {
 		transitionGraph.addEdge(t.tail, t.head, t);
 		fireTransitionsChanged();
 	}
 
-	public static void addTransition(ArrayList<LogicalTransition> transitions) {
-		for (LogicalTransition t : transitions) {
+	public static void addTransition(ArrayList<Transition> transitions) {
+		for (Transition t : transitions) {
 			transitionGraph.addEdge(t.tail, t.head, t);
 		}
 		fireTransitionsChanged();
 	}
 
-	public static void deleteTransition(LogicalTransition t) {
+	public static void deleteTransition(Transition t) {
 		transitionGraph.removeEdge(t);
 		fireTransitionsChanged();
 	}
 
-	public static void deleteTransition(ArrayList<LogicalTransition> transitions) {
-		for (LogicalTransition t : transitions) {
+	public static void deleteTransition(ArrayList<Transition> transitions) {
+		for (Transition t : transitions) {
 			transitionGraph.removeEdge(t); // delete all transitions it represented
 		}
 		fireTransitionsChanged();
@@ -145,7 +145,7 @@ public final class Model {
 		fireStateRemoved(n);
 	}
 	
-	public static ArrayList<LogicalTransition> getConnectingTransitions(Integer s) {
+	public static ArrayList<Transition> getConnectingTransitions(Integer s) {
 		return new ArrayList<>(transitionGraph.incidentEdges(s));
 	}
 	

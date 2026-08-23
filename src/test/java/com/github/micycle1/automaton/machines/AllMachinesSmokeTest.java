@@ -1,12 +1,12 @@
-package com.github.micycle1.machines;
+package com.github.micycle1.automaton.machines;
 
-import static com.github.micycle1.model.ModelFixture.accepting;
-import static com.github.micycle1.model.ModelFixture.dpaOptions;
-import static com.github.micycle1.model.ModelFixture.initial;
-import static com.github.micycle1.model.ModelFixture.output;
-import static com.github.micycle1.model.ModelFixture.state;
-import static com.github.micycle1.model.ModelFixture.transition;
-import static com.github.micycle1.model.ModelFixture.with;
+import static com.github.micycle1.automaton.ModelFixture.accepting;
+import static com.github.micycle1.automaton.ModelFixture.dpaOptions;
+import static com.github.micycle1.automaton.ModelFixture.initial;
+import static com.github.micycle1.automaton.ModelFixture.output;
+import static com.github.micycle1.automaton.ModelFixture.state;
+import static com.github.micycle1.automaton.ModelFixture.transition;
+import static com.github.micycle1.automaton.ModelFixture.with;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -17,8 +17,8 @@ import java.util.function.Supplier;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 
-import com.github.micycle1.model.Machine;
-import com.github.micycle1.model.StepResult;
+import com.github.micycle1.automaton.Machine;
+import com.github.micycle1.automaton.StepResult;
 
 /**
  * Proves every machine type can be constructed, configured and stepped with no GUI present -- the
@@ -46,8 +46,8 @@ class AllMachinesSmokeTest {
 		output(q1, "y");
 		output(q2, "z");
 		// A lambda pop matches any stack top, so the same machine works for the DPA.
-		transition(q0, q1, 'a', com.github.micycle1.model.Symbols.LAMBDA, "A");
-		transition(q1, q2, 'b', com.github.micycle1.model.Symbols.LAMBDA, "B");
+		transition(q0, q1, 'a', com.github.micycle1.automaton.Symbols.LAMBDA, "A");
+		transition(q1, q2, 'b', com.github.micycle1.automaton.Symbols.LAMBDA, "B");
 		dpaOptions(false, true, 'Z');
 	}
 

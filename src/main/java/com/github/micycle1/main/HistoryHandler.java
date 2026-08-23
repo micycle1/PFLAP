@@ -20,7 +20,7 @@ import com.github.micycle1.commands.setColorStateSelected;
 import com.github.micycle1.commands.setColorTransition;
 import com.github.micycle1.main.PFLAP.PApplet;
 import com.github.micycle1.main.PFLAP.modes;
-import com.github.micycle1.model.Model;
+import com.github.micycle1.automaton.AutomatonModel;
 import com.github.micycle1.p5.Notification;
 
 public final class HistoryHandler {
@@ -143,7 +143,7 @@ public final class HistoryHandler {
 			history.forEach(c -> c.execute());
 			historyStateIndex = history.size() - 1;
 			// PApplet.historyList.update(); todo
-			Model.setnextStateID(Model.nStates());
+			AutomatonModel.setnextStateID(AutomatonModel.nStates());
 			in.close();
 		} catch (InvalidClassException e) {
 			Notification.addNotification("Loading Failed",

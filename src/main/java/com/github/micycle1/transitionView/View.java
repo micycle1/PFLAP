@@ -20,9 +20,9 @@ import com.github.micycle1.main.Functions;
 import com.github.micycle1.main.HistoryHandler;
 import com.github.micycle1.main.PFLAP;
 
-import com.github.micycle1.model.LogicalTransition;
-import com.github.micycle1.model.Model;
-import com.github.micycle1.model.ModelListener;
+import com.github.micycle1.automaton.Transition;
+import com.github.micycle1.automaton.AutomatonModel;
+import com.github.micycle1.automaton.ModelListener;
 
 import com.github.micycle1.p5.AbstractArrow;
 import com.github.micycle1.p5.BezierArrow;
@@ -71,8 +71,8 @@ public final class View implements ModelListener {
 	 */
 	public State newState(PVector mouseCoords) {
 		State s = new State(mouseCoords, liveStates.size());
-		HistoryHandler.buffer(new addState(Model.getNextIdAndInc()));
-		liveStates.put(Model.getLastID(), s);
+		HistoryHandler.buffer(new addState(AutomatonModel.getNextIdAndInc()));
+		liveStates.put(AutomatonModel.getLastID(), s);
 		return s;
 	}
 	
@@ -207,26 +207,26 @@ public final class View implements ModelListener {
 		checkInvariant();
 		liveTransitions.forEach(t -> t.disposeUI());
 		liveTransitions.clear();
-		LinkedList<LogicalTransition> edges = new LinkedList<>(Model.transitionGraph.edges());
+		LinkedList<Transition> edges = new LinkedList<>(AutomatonModel.transitionGraph.edges());
 
 		while (!edges.isEmpty()) {
-			LogicalTransition edge = edges.poll();
+			Transition edge = edges.poll();
 			AbstractArrow a;
 			State head = liveStates.get(edge.head); // need to save livestates
 			State tail = liveStates.get(edge.tail);
 			
 			if (head.equals(tail)) {
-				a = new SelfArrow(head, new ArrayList<LogicalTransition>(Model.transitionGraph.edgesConnecting(edge.tail, edge.head)));
+				a = new SelfArrow(head, new ArrayList<Transition>(AutomatonModel.transitionGraph.edgesConnecting(edge.tail, edge.head)));
 			} else {
-				if (Model.transitionGraph.edgesConnecting(edge.head, edge.tail).size() == 0) {
+				if (AutomatonModel.transitionGraph.edgesConnecting(edge.head, edge.tail).size() == 0) {
 					a = new DirectArrow(head, tail,
-							new ArrayList<LogicalTransition>(Model.transitionGraph.edgesConnecting(edge.tail, edge.head)));
+							new ArrayList<Transition>(AutomatonModel.transitionGraph.edgesConnecting(edge.tail, edge.head)));
 				} else {
 					a = new BezierArrow(head, tail,
-							new ArrayList<LogicalTransition>(Model.transitionGraph.edgesConnecting(edge.tail, edge.head)));
+							new ArrayList<Transition>(AutomatonModel.transitionGraph.edgesConnecting(edge.tail, edge.head)));
 				}
 			}
-			edges.removeAll(Model.transitionGraph.edgesConnecting(edge.tail, edge.head));
+			edges.removeAll(AutomatonModel.transitionGraph.edgesConnecting(edge.tail, edge.head));
 			liveTransitions.add(a);
 		}
 	}
@@ -236,10 +236,10 @@ public final class View implements ModelListener {
 	 * {@link #rebuild()} would NPE on an edge endpoint. Fail loudly instead.
 	 */
 	private void checkInvariant() {
-		for (Integer n : Model.getStates()) {
+		for (Integer n : AutomatonModel.getStates()) {
 			if (!liveStates.containsKey(n)) {
 				throw new IllegalStateException(
-						"View/Model desync: model state " + n + " has no live GUI node. live=" + liveStates.keySet()
+						"View/AutomatonModel desync: model state " + n + " has no live GUI node. live=" + liveStates.keySet()
 								+ " disposed=" + disposedStates.keySet());
 			}
 		}

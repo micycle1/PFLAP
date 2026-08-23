@@ -1,7 +1,7 @@
-package com.github.micycle1.model;
+package com.github.micycle1.automaton;
 
 /**
- * Builds a machine in the (still static) {@link Model}, headlessly -- no PFLAP, no View, no
+ * Builds a machine in the (still static) {@link AutomatonModel}, headlessly -- no PFLAP, no View, no
  * controlP5. Every test starts by resetting the model, so tests must not run in parallel; surefire
  * is pinned to a single reused fork for that reason.
  */
@@ -14,7 +14,7 @@ public final class ModelFixture {
 	 * Resets the model and installs the given machine.
 	 */
 	public static <T extends Machine> T with(T machine) {
-		Model.reset(machine);
+		AutomatonModel.reset(machine);
 		return machine;
 	}
 
@@ -22,8 +22,8 @@ public final class ModelFixture {
 	 * Adds a state and returns its ID.
 	 */
 	public static int state() {
-		int id = Model.getNextIdAndInc();
-		Model.addState(id);
+		int id = AutomatonModel.getNextIdAndInc();
+		AutomatonModel.addState(id);
 		return id;
 	}
 
@@ -39,18 +39,18 @@ public final class ModelFixture {
 	}
 
 	public static void initial(int id) {
-		Model.setInitialState(id);
+		AutomatonModel.setInitialState(id);
 	}
 
 	public static void accepting(int id) {
-		Model.acceptingStates.add(id);
+		AutomatonModel.acceptingStates.add(id);
 	}
 
 	/**
 	 * Sets a state's output symbol (Moore).
 	 */
 	public static void output(int id, String output) {
-		Model.setStateOutput(id, output);
+		AutomatonModel.setStateOutput(id, output);
 	}
 
 	/**
@@ -64,11 +64,11 @@ public final class ModelFixture {
 	 * A transition consuming {@code symbol}. {@code push} doubles as the Mealy output symbol.
 	 */
 	public static void transition(int tail, int head, char symbol, char pop, String push) {
-		// LogicalTransition's constructor takes (head, tail) in that order.
-		Model.addTransition(new LogicalTransition(head, tail, symbol, pop, push));
+		// Transition's constructor takes (head, tail) in that order.
+		AutomatonModel.addTransition(new Transition(head, tail, symbol, pop, push));
 	}
 
 	public static void dpaOptions(boolean acceptByEmptyStack, boolean acceptByAcceptingState, Character initialStackSymbol) {
-		Model.setDpaOptions(new DpaOptions(acceptByEmptyStack, acceptByAcceptingState, initialStackSymbol));
+		AutomatonModel.setDpaOptions(new DpaOptions(acceptByEmptyStack, acceptByAcceptingState, initialStackSymbol));
 	}
 }

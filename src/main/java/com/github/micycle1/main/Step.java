@@ -14,8 +14,8 @@ import controlP5.ControlEvent;
 import controlP5.ControlListener;
 
 import com.github.micycle1.main.PFLAP.PApplet;
-import com.github.micycle1.model.Model;
-import com.github.micycle1.model.StepResult;
+import com.github.micycle1.automaton.AutomatonModel;
+import com.github.micycle1.automaton.StepResult;
 
 import com.github.micycle1.p5.Notification;
 
@@ -86,12 +86,12 @@ public class Step {
 		closeStep.show();
 		help.show();
 		live = true;
-		liveState = Model.getInitialState();
+		liveState = AutomatonModel.getInitialState();
 		initialInput = input;
 		remainingInput = initialInput;
 		stack = "";
 		output = "";
-		applyStepResult(Model.beginStep(input));
+		applyStepResult(AutomatonModel.beginStep(input));
 		PFLAP.allowGUIInterraction = false;
 
 		visited = new ArrayList<>();
@@ -132,7 +132,7 @@ public class Step {
 	protected static void stepForward() {
 		if (live) {
 			if (!(completed && visitedIndex == visited.size() - 1)) {
-				StepResult r = Model.stepForward();
+				StepResult r = AutomatonModel.stepForward();
 				applyStepResult(r);
 				liveState = r.state();
 			}
@@ -158,7 +158,7 @@ public class Step {
 				visitedIndex--;
 				remainingInput = initialInput.substring(visitedIndex);
 				liveState = visited.get(visitedIndex);
-				applyStepResult(Model.stepBackward(liveState));
+				applyStepResult(AutomatonModel.stepBackward(liveState));
 			}
 		}
 	}

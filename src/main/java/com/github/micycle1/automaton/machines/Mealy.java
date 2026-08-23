@@ -1,11 +1,11 @@
-package com.github.micycle1.machines;
+package com.github.micycle1.automaton.machines;
 
-import com.github.micycle1.model.LogicalTransition;
-import com.github.micycle1.model.Machine;
-import com.github.micycle1.model.Model;
-import com.github.micycle1.model.Outcome;
-import com.github.micycle1.model.RunResult;
-import com.github.micycle1.model.StepResult;
+import com.github.micycle1.automaton.Transition;
+import com.github.micycle1.automaton.Machine;
+import com.github.micycle1.automaton.AutomatonModel;
+import com.github.micycle1.automaton.Outcome;
+import com.github.micycle1.automaton.RunResult;
+import com.github.micycle1.automaton.StepResult;
 
 /**
  * <b>Mealy Machine</b>
@@ -23,14 +23,14 @@ public final class Mealy implements Machine {
 	@Override
 	public RunResult run(String input) {
 
-		int s = Model.getInitialState();
+		int s = AutomatonModel.getInitialState();
 		char symbol;
 		output = "";
 
 		while (!(input.isEmpty())) {
 			symbol = input.charAt(0);
 			boolean ok = false;
-			for (LogicalTransition t : Model.transitionGraph.outEdges(s)) {
+			for (Transition t : AutomatonModel.transitionGraph.outEdges(s)) {
 				if (t.getSymbol() == symbol) {
 					output += t.getStackPush();
 					input = input.substring(1);
@@ -50,7 +50,7 @@ public final class Mealy implements Machine {
 
 	@Override
 	public StepResult beginStep(String input) {
-		stepState = Model.getInitialState();
+		stepState = AutomatonModel.getInitialState();
 		stepInput = input;
 		output = "";
 		stepIndex = 0;
@@ -65,7 +65,7 @@ public final class Mealy implements Machine {
 			char symbol = stepInput.charAt(stepIndex);
 
 			boolean ok = false;
-			for (LogicalTransition t : Model.transitionGraph.outEdges(prevState)) {
+			for (Transition t : AutomatonModel.transitionGraph.outEdges(prevState)) {
 				if (t.getSymbol() == symbol) {
 					output += t.getStackPush();
 					stepState = t.head;
@@ -89,7 +89,7 @@ public final class Mealy implements Machine {
 	@Override
 	public StepResult stepBackward(Integer s) {
 		stepIndex--;
-		for (LogicalTransition t : Model.transitionGraph.edgesConnecting(s, stepState)) {
+		for (Transition t : AutomatonModel.transitionGraph.edgesConnecting(s, stepState)) {
 			if (t.getSymbol() == stepInput.charAt(stepIndex) && t.getTail().equals(s)) {
 				output = output.substring(0, output.length() - t.getStackPush().length());
 				break;

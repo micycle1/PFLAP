@@ -16,7 +16,7 @@ import com.github.micycle1.main.Functions;
 import com.github.micycle1.main.HistoryHandler;
 import com.github.micycle1.main.PFLAP;
 import com.github.micycle1.main.PFLAP.PApplet;
-import com.github.micycle1.model.LogicalTransition;
+import com.github.micycle1.automaton.Transition;
 
 import processing.core.PVector;
 
@@ -28,9 +28,9 @@ public abstract class AbstractArrow {
 	private ControlListener menuListener;
 	private String transitionInfo = "";
 	protected final int ID;
-	public ArrayList<LogicalTransition> transitions; // Transitions this arrow represents
+	public ArrayList<Transition> transitions; // Transitions this arrow represents
 	
-	public AbstractArrow(State head, State tail, ArrayList<LogicalTransition> transitions) {
+	public AbstractArrow(State head, State tail, ArrayList<Transition> transitions) {
 		ID = this.hashCode();
 		this.head = head;
 		this.tail = tail;
@@ -39,17 +39,17 @@ public abstract class AbstractArrow {
 		switch (PFLAP.mode) {
 			case MOORE :
 			case DFA :
-				for (LogicalTransition t : transitions) {
+				for (Transition t : transitions) {
 					transitionInfo += t.getSymbol() + "\n";
 				}
 				break;
 			case DPA :
-				for (LogicalTransition t : transitions) {
+				for (Transition t : transitions) {
 					transitionInfo += t.getSymbol() + " ; " + t.getStackPop() + "/" + t.getStackPush() + "\n";
 				}
 				break;
 			case MEALY :
-				for (LogicalTransition t : transitions) {
+				for (Transition t : transitions) {
 					transitionInfo += t.getSymbol() + " ; " + t.getStackPush() + "\n";
 				}
 				break;

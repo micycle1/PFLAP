@@ -1,11 +1,11 @@
-package com.github.micycle1.model;
+package com.github.micycle1.automaton;
 
 import java.io.Serializable;
 
 /**
- * Model/Logical representation (not graphical) of transition.
+ * AutomatonModel/Logical representation (not graphical) of transition.
  */
-public class LogicalTransition implements Serializable {
+public class Transition implements Serializable {
 
 	public Integer head, tail;
 	protected char transitionSymbol;
@@ -18,7 +18,7 @@ public class LogicalTransition implements Serializable {
 	 */
 	protected String stackPush = "";
 
-	public LogicalTransition(Integer head, Integer tail, char transitionSymbol, char stackPop, String stackPush) {
+	public Transition(Integer head, Integer tail, char transitionSymbol, char stackPop, String stackPush) {
 		this.head = head;
 		this.tail = tail;
 		this.transitionSymbol = transitionSymbol;

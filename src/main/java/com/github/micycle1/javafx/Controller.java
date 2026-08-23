@@ -39,8 +39,8 @@ import com.github.micycle1.commands.setColorBackground;
 import com.github.micycle1.commands.setColorState;
 import com.github.micycle1.commands.setColorStateSelected;
 import com.github.micycle1.commands.setColorTransition;
-import com.github.micycle1.model.Model;
-import com.github.micycle1.model.RunResult;
+import com.github.micycle1.automaton.AutomatonModel;
+import com.github.micycle1.automaton.RunResult;
 import com.github.micycle1.p5.Notification;
 import processing.javafx.Access;
 import processing.javafx.PSurfaceFX;
@@ -210,7 +210,7 @@ public class Controller implements Initializable {
 
 	@FXML
 	private void deleteAllStates() {
-		HistoryHandler.buffer(new Batch(Batch.createDeleteBatch(Model.getStates())));
+		HistoryHandler.buffer(new Batch(Batch.createDeleteBatch(AutomatonModel.getStates())));
 	}
 
 	@FXML
@@ -255,7 +255,7 @@ public class Controller implements Initializable {
 
 	@FXML
 	private void machineInformation() {
-		String info = "Transitions: " + Model.nTransitions() + "\r\n" + "States: " + Model.nStates() + "\r\n" + "Type: "
+		String info = "Transitions: " + AutomatonModel.nTransitions() + "\r\n" + "States: " + AutomatonModel.nStates() + "\r\n" + "Type: "
 				+ PFLAP.mode;
 		Alert alert = new Alert(AlertType.INFORMATION, info, ButtonType.OK);
 		alert.initOwner(stage);
@@ -303,7 +303,7 @@ public class Controller implements Initializable {
 
 	@FXML
 	private void step() {
-		if (Model.getInitialState() != -1) {
+		if (AutomatonModel.getInitialState() != -1) {
 			TextInputDialog dialog = new TextInputDialog("");
 			dialog.setTitle("Step By State Input");
 			dialog.setHeaderText(null);
@@ -334,7 +334,7 @@ public class Controller implements Initializable {
 							return;
 						}
 						if (stackSymbol.get().length() == 1) {
-							Model.setDpaOptions(Model.getDpaOptions().withInitialStackSymbol(stackSymbol.get().charAt(0))); // todo test for lambda
+							AutomatonModel.setDpaOptions(AutomatonModel.getDpaOptions().withInitialStackSymbol(stackSymbol.get().charAt(0))); // todo test for lambda
 							Step.beginStep(result.get());
 						} else {
 							Notification.addNotification("Invalid Stack Symbol",
@@ -383,7 +383,7 @@ public class Controller implements Initializable {
 
 	@FXML
 	private void fastRun() {
-		if (Model.getInitialState() != -1) {
+		if (AutomatonModel.getInitialState() != -1) {
 			TextInputDialog dialog = new TextInputDialog("");
 			dialog.setTitle("Fast-Run Input");
 			dialog.setHeaderText(null);
@@ -404,7 +404,7 @@ public class Controller implements Initializable {
 
 			switch (PFLAP.mode) {
 				case DFA :
-					present(Model.run(result.get()));
+					present(AutomatonModel.run(result.get()));
 					break;
 				case DPA :
 					// todo
@@ -418,8 +418,8 @@ public class Controller implements Initializable {
 							return;
 						}
 						if (stackSymbol.get().length() == 1) {
-							Model.setDpaOptions(Model.getDpaOptions().withInitialStackSymbol(stackSymbol.get().charAt(0))); // todo test for lambda
-							present(Model.run(result.get()));
+							AutomatonModel.setDpaOptions(AutomatonModel.getDpaOptions().withInitialStackSymbol(stackSymbol.get().charAt(0))); // todo test for lambda
+							present(AutomatonModel.run(result.get()));
 						} else {
 							Notification.addNotification("Invalid Stack Symbol",
 									"Initial Stack Symbol must be single character.");
@@ -427,10 +427,10 @@ public class Controller implements Initializable {
 					} while (stackSymbol.get().length() != 1); // or set max length to 1?
 					break;
 				case MEALY :
-					present(Model.run(result.get()));
+					present(AutomatonModel.run(result.get()));
 					break;
 				case MOORE :
-					present(Model.run(result.get())); // todo check every state has symbol
+					present(AutomatonModel.run(result.get())); // todo check every state has symbol
 					break;
 				default :
 					break;

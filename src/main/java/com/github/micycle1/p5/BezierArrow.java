@@ -10,7 +10,7 @@ import static processing.core.PApplet.sin;
 import java.util.ArrayList;
 
 import com.github.micycle1.main.Functions;
-import com.github.micycle1.model.LogicalTransition;
+import com.github.micycle1.automaton.Transition;
 import processing.core.PConstants;
 import processing.core.PVector;
 
@@ -19,7 +19,7 @@ public class BezierArrow extends AbstractArrow {
 	private float textSize, arrowTipAngle, theta2;
 	private PVector bezierCPoint, bezierApex, arrowTip, midPoint;
 
-	public BezierArrow(State head, State tail, ArrayList<LogicalTransition> t) {
+	public BezierArrow(State head, State tail, ArrayList<Transition> t) {
 		super(head, tail, t);
 	}
 

@@ -13,7 +13,7 @@ import static processing.core.PConstants.TWO_PI;
 import java.util.ArrayList;
 
 import com.github.micycle1.main.Functions;
-import com.github.micycle1.model.LogicalTransition;
+import com.github.micycle1.automaton.Transition;
 import processing.core.PApplet;
 import processing.core.PConstants;
 import processing.core.PVector;
@@ -24,7 +24,7 @@ public class DirectArrow extends AbstractArrow {
 	private float theta1, theta2, labelRotationOffset, textSize;
 	private PVector directTail, directHead, midPoint;
 	
-	public DirectArrow(State head, State tail, ArrayList<LogicalTransition> t) {
+	public DirectArrow(State head, State tail, ArrayList<Transition> t) {
 		super(head, tail, t);
 	}
 

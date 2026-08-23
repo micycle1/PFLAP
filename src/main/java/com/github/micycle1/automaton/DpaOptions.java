@@ -1,7 +1,7 @@
-package com.github.micycle1.model;
+package com.github.micycle1.automaton;
 
 /**
- * Acceptance configuration for a {@link com.github.micycle1.machines.DPA DPA}. These used to be read
+ * Acceptance configuration for a {@link com.github.micycle1.automaton.machines.DPA DPA}. These used to be read
  * straight off two controlP5 toggles owned by the machine class; the machine now consumes plain
  * data and the UI edits it.
  *
