@@ -1,5 +1,6 @@
-Thumbs.db
+target/
+dependency-reduced-pom.xml
+*.class
 .settings/
-.project
 .classpath
-bin/
+.project

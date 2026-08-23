@@ -1,6 +1,6 @@
 <h1 align="center">
   <a href="https://github.com/micycle1/PFLAP">
-  <img src="src/data/icon.png" alt="PFLAP"/></a><br>
+  <img src="src/main/resources/data/icon.png" alt="PFLAP"/></a><br>
 PFLAP
 </h1>
 
@@ -32,9 +32,18 @@ PFLAP
 - [ ] State position snapping
 - [ ] Implement Turning Machines
 
+## Building & Running
+
+PFLAP is a Maven project targeting Java 17.
+
+```bash
+mvn package
+java -jar target/PFLAP.jar
+```
+
 ## Libraries
-- `processing` [github](https://github.com/processing/processing)
-- `controlP5` [github](https://github.com/sojamo/controlp5)
-- `dashedlines` [github](https://github.com/garciadelcastillo/-dashed-lines-for-processing-)
+- `processing` [micycle1/processing-core-4](https://github.com/micycle1/processing-core-4) (Processing core, forked for Java 17)
+- `controlP5` [micycle1/controlp5](https://github.com/micycle1/controlp5) (fork, via JitPack)
+- `dashedlines` [micycle1/-dashed-lines-for-processing-](https://github.com/micycle1/-dashed-lines-for-processing-) (fork, via JitPack)
 - `guava` [github](https://github.com/google/guava)
-- `zoompan` [github](https://github.com/gicentre/gicentreutils)
+- `zoompan` [micycle1/gicentreutils](https://github.com/micycle1/gicentreutils) (fork, via JitPack)
