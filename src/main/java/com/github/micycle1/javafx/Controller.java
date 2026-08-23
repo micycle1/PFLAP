@@ -33,7 +33,7 @@ import com.github.micycle1.main.PFLAP;
 import com.github.micycle1.main.PFLAP.PApplet;
 import com.github.micycle1.main.Step;
 
-import com.github.micycle1.commands.Batch;
+import com.github.micycle1.commands.deleteStates;
 import com.github.micycle1.commands.setColorBackground;
 import com.github.micycle1.commands.setColorState;
 import com.github.micycle1.commands.setColorStateSelected;
@@ -179,16 +179,22 @@ public class Controller implements Initializable {
 	@FXML
 	private void undo() {
 		PApplet.app.history().undo();
-		redo.setDisable(false);
-		if (PApplet.app.history().getHistoryStateIndex() < -1) {
-			undo.setDisable(true);
-		}
+		syncUndoRedoEnable();
 	}
 
 	@FXML
 	private void redo() {
 		PApplet.app.history().redo();
-		undo.setDisable(false);
+		syncUndoRedoEnable();
+	}
+
+	/**
+	 * Matches the two menu items to what the history can actually do. The index bottoms out at -1,
+	 * so testing it for {@code < -1} left Undo enabled with nothing left to undo.
+	 */
+	private void syncUndoRedoEnable() {
+		undo.setDisable(!PApplet.app.history().canUndo());
+		redo.setDisable(!PApplet.app.history().canRedo());
 	}
 
 	@FXML
@@ -208,7 +214,7 @@ public class Controller implements Initializable {
 
 	@FXML
 	private void deleteAllStates() {
-		PApplet.app.history().buffer(new Batch(Batch.createDeleteBatch(PApplet.app, PApplet.app.model().getStates())));
+		PApplet.app.history().buffer(new deleteStates(PApplet.app, PApplet.app.model().getStates()));
 	}
 
 	@FXML

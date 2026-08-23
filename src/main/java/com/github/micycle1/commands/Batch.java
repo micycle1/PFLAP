@@ -32,9 +32,15 @@ public final class Batch implements Command {
 		commandBatch.forEach(c -> c.execute(ctx));
 	}
 
+	/**
+	 * Undoes in reverse, so that a batch unwinds in the order a single undo would: last done, first
+	 * undone.
+	 */
 	@Override
 	public void undo(AppContext ctx) {
-		commandBatch.forEach(c -> c.undo(ctx));
+		for (int i = commandBatch.size() - 1; i >= 0; i--) {
+			commandBatch.get(i).undo(ctx);
+		}
 	}
 
 	@Override
@@ -53,28 +59,14 @@ public final class Batch implements Command {
 
 	/**
 	 * Creates a an ArrayList of Commands; suitable for input into a Batch instance.
-	 * @param states HashSet of {@link State States} to be deleted.
-	 * @return ArrayList of {@link deleteState} Commands.
-	 */
-	public static ArrayList<Command> createDeleteBatch(AppContext ctx, Set<Integer> states) {
-		ArrayList<Command> tempCommands = new ArrayList<Command>();
-		// Copy first: deleting mutates the model's own node set.
-		for (Integer s : new ArrayList<>(states)) {
-			tempCommands.add(new deleteState(ctx, s));
-		}
-		return tempCommands;
-	}
-
-	/**
-	 * Creates a an ArrayList of Commands; suitable for input into a Batch instance.
 	 * @param states HashSet of {@link State States} to be moved.
 	 * @return ArrayList of {@link moveState} Commands.
 	 */
 	public static ArrayList<Command> createMoveBatch(AppContext ctx, Set<Integer> states) {
 		ArrayList<Command> tempCommands = new ArrayList<Command>();
 		for (Integer s : states) {
-			// BUG (preserved): oldPosition is the node's CURRENT position, which moveState also
-			// reads as its newPos, so a batched move records old == new and cannot be undone.
+			// Called as the drag begins, so this is where each node started. The destination is
+			// filled in by moveState.updatePos when the drag is dropped.
 			tempCommands.add(new moveState(ctx, s, ctx.view().getStateByID(s).getPosition()));
 		}
 		return tempCommands;

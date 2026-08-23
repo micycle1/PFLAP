@@ -8,6 +8,7 @@ import static com.github.micycle1.main.PFLAP.p;
 import static com.github.micycle1.main.PFLAP.stateColour;
 import static com.github.micycle1.main.PFLAP.stateSelectedColour;
 
+import com.github.micycle1.commands.deleteStates;
 import com.github.micycle1.commands.setInitialState;
 import com.github.micycle1.commands.toggleAccepting;
 
@@ -162,7 +163,8 @@ public class State {
 						sizeSlider.show();
 						break;
 					case 5 : // Delete
-						PFLAP.PApplet.app.history().buffer(new com.github.micycle1.commands.deleteState(PFLAP.PApplet.app, abstractID));
+						PFLAP.PApplet.app.history().buffer(
+								new deleteStates(PFLAP.PApplet.app, java.util.Set.of(abstractID)));
 						break;
 					case 6 : // Info
 						Notification.addStateInfoNotification(State.this);

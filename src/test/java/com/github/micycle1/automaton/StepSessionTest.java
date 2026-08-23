@@ -198,6 +198,49 @@ class StepSessionTest {
 	}
 
 	@Test
+	@DisplayName("a step that finds no transition does not consume the symbol it choked on")
+	void aStuckStepConsumesNothing() {
+		ModelFixture g = ModelFixture.of(MachineType.DFA);
+		int q0 = g.state(), q1 = g.state();
+		g.initial(q0);
+		g.transition(q0, q1, 'a');
+		StepSession s = new StepSession(g.model());
+
+		s.begin("az");
+		s.forward();
+		assertEquals("z", s.getRemainingInput());
+
+		// No transition on 'z'. The machine stops, and 'z' is still waiting.
+		s.forward();
+		assertTrue(s.isAtVerdict());
+		assertFalse(s.isAccepted());
+		assertEquals("z", s.getRemainingInput());
+	}
+
+	@Test
+	@DisplayName("stepping backwards more than once rewinds the machine each time")
+	void steppingBackwardsRepeatedlyRewindsTheMachine() {
+		ModelFixture g = ModelFixture.of(MachineType.DPA);
+		int q0 = g.state(), q1 = g.state(), q2 = g.state();
+		g.initial(q0);
+		g.transition(q0, q1, 'a', 'Z', "AB");
+		g.transition(q1, q2, 'b', 'A', "");
+		g.dpaOptions(true, false, 'Z');
+		StepSession s = new StepSession(g.model());
+
+		s.begin("ab");
+		s.forward();
+		s.forward();
+		assertEquals("B", s.getStack());
+
+		s.backward();
+		assertEquals("AB", s.getStack());
+		s.backward();
+		assertEquals("Z", s.getStack());
+		assertEquals("ab", s.getRemainingInput());
+	}
+
+	@Test
 	void theSessionCarriesTheOutputTapeForATransducer() {
 		ModelFixture g = ModelFixture.of(MachineType.MEALY);
 		int q0 = g.state(), q1 = g.state();

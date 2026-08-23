@@ -146,7 +146,12 @@ public final class ApplicationController implements AppContext {
 				Notification.addNotification(Consts.notificationData.machineRejected);
 				break;
 			case FAIL :
-				Notification.addNotification(Consts.notificationData.machineFailed);
+				if (type.isTransducer() && !result.output().isEmpty()) {
+					Notification.addNotification("Machine Failed",
+							"The machine could not consume the whole input. Output so far: " + result.output());
+				} else {
+					Notification.addNotification(Consts.notificationData.machineFailed);
+				}
 				break;
 			case COMPLETE :
 				// Transducers (Mealy/Moore) have no accept/reject, only an output tape.

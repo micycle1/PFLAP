@@ -9,7 +9,7 @@ import org.gicentre.utils.move.ZoomPan;
 
 import com.github.micycle1.commands.Batch;
 import com.github.micycle1.commands.Command;
-import com.github.micycle1.commands.deleteState;
+import com.github.micycle1.commands.deleteStates;
 import com.github.micycle1.commands.moveState;
 
 import controlP5.ControlFont;
@@ -82,6 +82,11 @@ public final class PFLAP {
 		private static final HashSet<Integer> keysDown = new HashSet<Integer>();
 		private static PFont comfortaaRegular, comfortaaBold;
 		private static State mouseOverState, arrowTailState, arrowHeadState, dragState;
+		/**
+		 * Where dragState sat when the drag began. Not the same as the click point: the node is
+		 * grabbed wherever the user clicked it, which may be well off its centre.
+		 */
+		private static PVector dragStartPosition;
 		private static SelectionBox selectionBox;
 		private static boolean newState = false, drawingArrow = false, reset = false;
 		private static PVector mouseClickXY, mouseReleasedXY, mouseCoords, zoomPanOffsetp;
@@ -274,11 +279,7 @@ public final class PFLAP {
 
 		public void deleteSelection() {
 			if (!view.getSelectedStates().isEmpty()) {
-				if (view.getSelectedStates().size() == 1) {
-					app.history().buffer(new deleteState(app, view.getSelectedStates().iterator().next()));
-				} else {
-					app.history().buffer(new Batch(Batch.createDeleteBatch(app, view.getSelectedStates())));
-				}
+				app.history().buffer(new deleteStates(app, view.getSelectedStates()));
 			}
 		}
 
@@ -338,6 +339,7 @@ public final class PFLAP {
 							if (!mouseOverState.isMouseOver()) { // move existing state
 								cursor(HAND);
 								dragState = mouseOverState;
+								dragStartPosition = mouseOverState.getPosition().copy();
 								dragState.select();
 							}
 						} else {
@@ -381,7 +383,8 @@ public final class PFLAP {
 						if (newState) {
 							newState = false;
 						} else { // drag existing state
-							app.history().buffer(new moveState(app, view.getIDByState(dragState), mouseClickXY));
+							app.history().buffer(
+									new moveState(app, view.getIDByState(dragState), dragStartPosition));
 						}
 						view.deselectAllStates();
 						dragState = null;

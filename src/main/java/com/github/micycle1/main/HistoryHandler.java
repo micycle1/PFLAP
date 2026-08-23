@@ -74,7 +74,10 @@ public final class HistoryHandler {
 	}
 
 	protected void movetoIndex(int index) {
-		if (index > history.size() + 1 || index < -1) {
+		// The reachable range is [-1, size-1]: -1 is "everything undone", size-1 "everything done".
+		// This used to allow size+1, and asking to move past the end looped forever, because redo()
+		// stops advancing the index once it runs out of history.
+		if (index < -1 || index >= history.size()) {
 			return;
 		}
 
@@ -89,6 +92,20 @@ public final class HistoryHandler {
 				}
 			}
 		}
+	}
+
+	/**
+	 * Whether there is a command to undo. The index sits at -1 when the history is fully unwound.
+	 */
+	public boolean canUndo() {
+		return historyStateIndex > -1;
+	}
+
+	/**
+	 * Whether there is a command to redo -- that is, whether the index is short of the end.
+	 */
+	public boolean canRedo() {
+		return historyStateIndex < history.size() - 1;
 	}
 
 	public int getHistoryStateIndex() {

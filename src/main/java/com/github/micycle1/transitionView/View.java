@@ -75,9 +75,12 @@ public final class View implements ModelListener {
 	 * Here the view calls the model, which then updates the view.
 	 */
 	public State newState(PVector mouseCoords) {
-		State s = new State(mouseCoords, liveStates.size());
-		context.history().buffer(new addState(model.getNextIdAndInc()));
-		liveStates.put(model.getLastID(), s);
+		// One ID for both: the node used to be labelled with liveStates.size() while the model was
+		// keyed by the allocated ID, so after a delete the label and the ID disagreed.
+		int id = model.getNextIdAndInc();
+		State s = new State(mouseCoords, id);
+		liveStates.put(id, s);
+		context.history().buffer(new addState(id));
 		return s;
 	}
 	
