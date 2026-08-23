@@ -3,21 +3,19 @@ package com.github.micycle1.automaton.machines;
 import static com.github.micycle1.automaton.Symbols.LAMBDA;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.BeforeEach;
-
-import com.github.micycle1.automaton.MachineType;
-import com.github.micycle1.automaton.ModelFixture;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import com.github.micycle1.automaton.MachineType;
+import com.github.micycle1.automaton.ModelFixture;
 import com.github.micycle1.automaton.Outcome;
 import com.github.micycle1.automaton.StepResult;
 
 /**
- * The DPA reads its acceptance configuration from DpaOptions in the model. Before this refactor it
+ * The DPA reads its acceptance configuration from DpaOptions in the model. Before the decoupling it
  * read two controlP5 toggles it owned itself, so none of this could be tested.
  */
 class DPATest {
@@ -94,15 +92,29 @@ class DPATest {
 	}
 
 	@Test
-	@DisplayName("a lambda pop matches any stack top -- but still consumes it")
-	void lambdaPopIsAWildcardThatStillPops() {
+	@DisplayName("a lambda pop matches any stack top and consumes nothing")
+	void aLambdaPopInspectsAndConsumesNothing() {
 		int q0 = f.state(), q1 = f.state();
 		f.initial(q0);
 		f.transition(q0, q1, 'a', LAMBDA, "");
 		f.dpaOptions(true, false, 'Z');
 
 		machine.beginStep("a");
+		assertEquals("Z", machine.stepForward().stack());
+	}
+
+	@Test
+	@DisplayName("a lambda pop applies even to an empty stack")
+	void aLambdaPopAppliesToAnEmptyStack() {
+		int q0 = f.state(), q1 = f.state();
+		f.initial(q0);
+		f.accepting(q1);
+		f.transition(q0, q1, 'a', LAMBDA, "");
+		f.dpaOptions(false, true, null); // no initial stack symbol at all
+
+		machine.beginStep("a");
 		assertEquals("", machine.stepForward().stack());
+		assertTrue(machine.stepForward().accepted());
 	}
 
 	@Test
@@ -118,17 +130,31 @@ class DPATest {
 	}
 
 	@Test
-	@DisplayName("the stack is a FIFO queue, not a stack: a multi-character push is matched front-first")
-	void multiCharacterPushIsQueuedNotStacked() {
+	@DisplayName("the stack is last-in first-out: the leftmost pushed character ends up on top")
+	void aMultiCharacterPushIsStackedTopFirst() {
 		int q0 = f.state(), q1 = f.state(), q2 = f.state();
 		f.initial(q0);
 		f.transition(q0, q1, 'a', 'Z', "AB");
-		f.transition(q1, q2, 'b', 'A', ""); // 'A' -- the FIRST pushed character, not the last
+		f.transition(q1, q2, 'b', 'A', ""); // 'A' is on top, so this is the transition that applies
 		f.dpaOptions(true, false, 'Z');
 
 		machine.beginStep("ab");
 		assertEquals("AB", machine.stepForward().stack());
 		assertEquals("B", machine.stepForward().stack());
+	}
+
+	@Test
+	@DisplayName("the character pushed last is popped first")
+	void theLastPushIsPoppedFirst() {
+		int q0 = f.state(), q1 = f.state(), q2 = f.state();
+		f.initial(q0);
+		f.transition(q0, q1, 'a', LAMBDA, "A"); // stack: A above Z
+		f.transition(q1, q2, 'b', 'A', ""); // pops the A, not the Z
+		f.dpaOptions(true, false, 'Z');
+
+		machine.beginStep("ab");
+		assertEquals("AZ", machine.stepForward().stack());
+		assertEquals("Z", machine.stepForward().stack());
 	}
 
 	@Test
@@ -141,7 +167,36 @@ class DPATest {
 
 		machine.beginStep("a");
 		assertEquals("AB", machine.stepForward().stack());
-		assertEquals("Z", machine.stepBackward(q0).stack());
+		assertEquals("Z", machine.stepBackward().stack());
+	}
+
+	@Test
+	@DisplayName("stepping backwards repeatedly unwinds the whole stack history")
+	void stepBackwardUnwindsMoreThanOneStep() {
+		int q0 = f.state(), q1 = f.state(), q2 = f.state();
+		f.initial(q0);
+		f.transition(q0, q1, 'a', 'Z', "AB");
+		f.transition(q1, q2, 'b', 'A', "");
+		f.dpaOptions(true, false, 'Z');
+
+		machine.beginStep("ab");
+		assertEquals("AB", machine.stepForward().stack());
+		assertEquals("B", machine.stepForward().stack());
+
+		assertEquals("AB", machine.stepBackward().stack());
+		assertEquals("Z", machine.stepBackward().stack());
+	}
+
+	@Test
+	@DisplayName("stepping back past the start of the input does nothing")
+	void stepBackwardAtTheStartIsANoOp() {
+		int q0 = f.state();
+		f.initial(q0);
+		f.dpaOptions(true, false, 'Z');
+
+		machine.beginStep("");
+		assertEquals("Z", machine.stepBackward().stack());
+		assertEquals("Z", machine.stepBackward().stack());
 	}
 
 	@Test
@@ -155,41 +210,71 @@ class DPATest {
 		assertEquals("", machine.stepForward().output());
 	}
 
+	// --- fast run ---
+
 	@Test
-	@DisplayName("BUG (preserved): run() never seeds the stack, so it throws on the first symbol")
-	void fastRunThrowsBecauseTheStackWasNeverSeeded() {
+	@DisplayName("a fast run seeds the stack with the initial symbol, exactly as stepping does")
+	void fastRunSeedsTheStack() {
 		int q0 = f.state(), q1 = f.state();
 		f.initial(q0);
 		f.accepting(q1);
 		f.transition(q0, q1, 'a', 'Z', "");
 		f.dpaOptions(true, true, 'Z');
 
-		// beginStep() seeds the stack with the initial symbol; run() does not. Comparing the
-		// transition's pop symbol against a null stack top unboxes null.
-		assertThrows(NullPointerException.class, () -> machine.run("a"));
+		assertEquals(Outcome.SUCCESS, machine.run("a").outcome());
 	}
 
 	@Test
-	@DisplayName("BUG (preserved): run() ignores accept-by-empty-stack, so it can never accept on it alone")
-	void fastRunIgnoresAcceptByEmptyStack() {
-		int q0 = f.state();
+	@DisplayName("a fast run accepts on an empty stack when that is the only condition selected")
+	void fastRunHonoursAcceptByEmptyStack() {
+		int q0 = f.state(), q1 = f.state();
 		f.initial(q0);
+		f.transition(q0, q1, 'a', 'Z', "");
 		f.dpaOptions(true, false, 'Z');
 
-		// The stack is empty and accept-by-empty-stack is selected, yet run() only ever consults
-		// accept-by-accepting-state. stepForward() tests both.
-		assertEquals(Outcome.NOTACCEPTING, machine.run("").outcome());
+		// q1 is not accepting, but the stack is empty and that is what was asked for.
+		assertEquals(Outcome.SUCCESS, machine.run("a").outcome());
 	}
 
 	@Test
-	@DisplayName("BUG (preserved): run() accepts on an empty stack even when only accept-by-state is selected")
-	void fastRunAcceptsOnAnEmptyStackWhenOnlyAcceptByStateIsSelected() {
-		int q0 = f.state();
+	@DisplayName("a fast run does not accept on an empty stack when only accept-by-state is selected")
+	void fastRunIgnoresAnEmptyStackWhenNotAskedFor() {
+		int q0 = f.state(), q1 = f.state();
 		f.initial(q0);
+		f.transition(q0, q1, 'a', 'Z', "");
 		f.dpaOptions(false, true, 'Z');
 
-		// q0 is not accepting, but run()'s condition is
-		// acceptByAcceptingState && (isAccepting || stackEmpty), so the empty stack carries it.
-		assertEquals(Outcome.SUCCESS, machine.run("").outcome());
+		assertEquals(Outcome.NOTACCEPTING, machine.run("a").outcome());
+	}
+
+	@Test
+	void fastRunFailsWhenNoTransitionApplies() {
+		int q0 = f.state(), q1 = f.state();
+		f.initial(q0);
+		f.transition(q0, q1, 'a', 'W', "");
+		f.dpaOptions(true, false, 'Z');
+
+		assertEquals(Outcome.FAIL, machine.run("a").outcome());
+	}
+
+	@Test
+	@DisplayName("a fast run and a stepped run reach the same verdict")
+	void fastRunAndSteppingAgree() {
+		int q0 = f.state(), q1 = f.state(), q2 = f.state();
+		f.initial(q0);
+		f.accepting(q2);
+		f.transition(q0, q1, 'a', 'Z', "AB");
+		f.transition(q1, q2, 'b', 'A', "");
+		f.dpaOptions(false, true, 'Z');
+
+		Outcome fast = machine.run("ab").outcome();
+
+		machine.beginStep("ab");
+		machine.stepForward();
+		machine.stepForward();
+		StepResult end = machine.stepForward();
+
+		assertEquals(Outcome.SUCCESS, fast);
+		assertTrue(end.accepted());
 	}
 }

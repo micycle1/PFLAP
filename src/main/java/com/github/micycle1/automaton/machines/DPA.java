@@ -2,141 +2,93 @@ package com.github.micycle1.automaton.machines;
 
 import static com.github.micycle1.automaton.Symbols.LAMBDA;
 
-import java.util.LinkedList;
-import java.util.Queue;
-
-import com.github.micycle1.automaton.DpaOptions;
-import com.github.micycle1.automaton.Transition;
-import com.github.micycle1.automaton.Machine;
 import com.github.micycle1.automaton.AutomatonModel;
+import com.github.micycle1.automaton.DpaOptions;
 import com.github.micycle1.automaton.Outcome;
-import com.github.micycle1.automaton.RunResult;
-import com.github.micycle1.automaton.StepResult;
+import com.github.micycle1.automaton.Transition;
 
 /**
- * <p><b> Deterministic Pushdown Automaton</b>
- * <p> Accepts on accept state or stack empty.
+ * <p><b>Deterministic Pushdown Automaton</b>
+ * <p>
+ * Accepts on an accepting state, on an empty stack, or either, according to {@link DpaOptions}.
+ * <p>
+ * The stack is a stack: the last symbol pushed is the first popped. A push string is written
+ * top-first, so pushing "AB" leaves A above B.
  */
-public class DPA implements Machine {
-
-	private Queue<Character> stack, previousStack;
-	private String stepInput;
-	private int stepState, stepIndex; // index to slice stepinput
-
-	private final AutomatonModel model;
+public class DPA extends AbstractMachine {
 
 	public DPA(AutomatonModel model) {
-		this.model = model;
-		stack = new LinkedList<Character>();
+		super(model);
 	}
 
 	private DpaOptions options() {
 		return model.getDpaOptions();
 	}
 
-	/**
-	 * @return the stack rendered for display; carried out on the {@link StepResult}.
-	 */
-	private String renderStack() {
-		String stackString = "";
-		for (char c : stack) {
-			stackString += c;
-		}
-		return stackString;
+	@Override
+	protected boolean usesStack() {
+		return true;
 	}
 
 	@Override
-	public StepResult beginStep(String input) {
-		stack.clear();
-		stack.add(options().initialStackSymbol());
-		stepState = model.getInitialState();
-		stepInput = input;
-		stepIndex = 0;
-		previousStack = new LinkedList<>();
-		return StepResult.running(stepState).withStack(renderStack());
-	}
-	
-	@Override
-	public StepResult stepForward() {
-		Integer prevState = stepState;
-
-		if (stepIndex < stepInput.length()) {
-			previousStack = new LinkedList<>(stack);
-			char symbol = stepInput.charAt(stepIndex);
-
-			boolean ok = false;
-			for (Transition t : model.outEdges(prevState)) {
-				if (t.getSymbol() == symbol && (t.getStackPop() == stack.peek() || t.getStackPop() == LAMBDA)) {
-					stack.poll();
-					stepState = t.head;
-					t.getStackPush().chars().forEach(c -> {
-						if (c != LAMBDA) {
-							stack.add((char) c);
-						}
-					});
-					ok = true;
-					break;
-				}
-			}
-			if (!ok) {
-				return StepResult.terminated(stepState, false).withStack(renderStack());
-			}
-			stepIndex++;
-			return StepResult.running(stepState).withStack(renderStack());
-
-		} else {
-			DpaOptions opts = options();
-			boolean accepted = (model.isAccepting(stepState) && opts.acceptByAcceptingState())
-					|| (stack.isEmpty() && opts.acceptByEmptyStack());
-			stepState = prevState;
-			return StepResult.terminated(prevState, accepted).withStack(renderStack());
+	protected void seed() {
+		Character initial = options().initialStackSymbol();
+		if (initial != null) {
+			stack.push(initial);
 		}
 	}
 
 	@Override
-	public StepResult stepBackward(Integer s) {
-		stepState = s;
-		stepIndex--;
-		stack = new LinkedList<>(previousStack);
-		return StepResult.running(stepState).withStack(renderStack());
+	protected Transition findTransition(int from, char symbol) {
+		Character top = stack.peek();
+		for (Transition t : model.outEdges(from)) {
+			if (t.getSymbol() != symbol) {
+				continue;
+			}
+			// A lambda pop inspects nothing, so it applies whatever the stack holds -- including
+			// nothing at all.
+			if (t.getStackPop() == LAMBDA || (top != null && t.getStackPop() == top.charValue())) {
+				return t;
+			}
+		}
+		return null;
 	}
 
 	@Override
-	public RunResult run(String input) {
-
-		// BUG (preserved): the stack is never seeded with initialStackSymbol here (only beginStep
-		// does that), so on a fresh machine stack.peek() below is null and comparing it against the
-		// transition's pop symbol throws NullPointerException. See DPATest.
-		int s = model.getInitialState();
-		char symbol;
-
-		while (!(input.isEmpty())) {
-			symbol = input.charAt(0);
-			boolean ok = false;
-			for (Transition t : model.outEdges(s)) {
-				if (t.getSymbol() == symbol && (t.getStackPop() == stack.peek() || t.getStackPop() == LAMBDA)) {
-					stack.poll();
-					t.getStackPush().chars().forEach(c -> {
-						if (c != LAMBDA) {
-							stack.add((char) c);
-						}
-					});
-					input = input.substring(1);
-					s = t.head;
-					ok = true;
-					break;
-				}
-			}
-			if (!ok) {
-				return RunResult.of(Outcome.FAIL);
+	protected void applyEffects(Transition t) {
+		if (t.getStackPop() != LAMBDA) {
+			stack.poll();
+		}
+		String push = t.getStackPush();
+		// Back to front, so the leftmost character of the push string ends up on top.
+		for (int i = push.length() - 1; i >= 0; i--) {
+			char c = push.charAt(i);
+			if (c != LAMBDA) {
+				stack.push(c);
 			}
 		}
-		// BUG (preserved): this only consults toggleAcceptByAcceptState, so with accept-by-empty-
-		// stack selected alone run() can never return SUCCESS. stepForward() tests both toggles.
-		if (options().acceptByAcceptingState() && (model.isAccepting(s) || stack.isEmpty())) {
-			return RunResult.of(Outcome.SUCCESS);
-		} else {
-			return RunResult.of(Outcome.NOTACCEPTING);
+	}
+
+	@Override
+	protected boolean isAccepted() {
+		DpaOptions options = options();
+		return (options.acceptByAcceptingState() && model.isAccepting(state))
+				|| (options.acceptByEmptyStack() && stack.isEmpty());
+	}
+
+	@Override
+	protected Outcome completedOutcome() {
+		return isAccepted() ? Outcome.SUCCESS : Outcome.NOTACCEPTING;
+	}
+
+	@Override
+	public boolean conflicts(Transition existing, Transition candidate) {
+		if (existing.getSymbol() != candidate.getSymbol()) {
+			return false;
 		}
+		// Determinism is about which transition can fire, so two transitions clash when their pop
+		// symbols can both match the same stack top. A lambda pop matches every top.
+		return existing.getStackPop() == candidate.getStackPop() || existing.getStackPop() == LAMBDA
+				|| candidate.getStackPop() == LAMBDA;
 	}
 }

@@ -67,14 +67,15 @@ class AutomatonModelTest {
 	}
 
 	@Test
-	@DisplayName("BUG (preserved): the ID counter and the state count diverge after a delete")
-	void idCounterDivergesFromStateCountAfterADelete() {
+	@DisplayName("IDs are never reused after a delete, so the counter runs ahead of the state count")
+	void idsAreNotReusedAfterADelete() {
 		int q0 = f.state(), q1 = f.state();
 		model.deleteState(q0);
 
 		assertEquals(1, model.nStates());
-		// The view seeds a new State's abstractID from liveStates.size() while the map key comes
-		// from getNextIdAndInc(), so after a delete the two disagree -- see View.newState.
+		// Deliberate: reusing 0 would collide with anything still holding the deleted ID, including
+		// the view's disposed-node graveyard. The view now labels new nodes with this ID rather
+		// than with its own live-node count, so the two no longer disagree -- see View.newState.
 		assertEquals(2, model.getNextIdAndInc());
 		assertTrue(model.getStates().contains(q1));
 	}
@@ -116,7 +117,7 @@ class AutomatonModelTest {
 	@Test
 	void deletingATransitionLeavesItsStatesInPlace() {
 		int q0 = f.state(), q1 = f.state();
-		Transition t = new Transition(q1, q0, 'a', LAMBDA, "");
+		Transition t = new Transition(q0, q1, 'a', LAMBDA, "");
 		model.addTransition(t);
 		model.deleteTransition(t);
 
@@ -147,6 +148,35 @@ class AutomatonModelTest {
 		assertEquals("x", model.getStateOutput(q0));
 	}
 
+	@Test
+	@DisplayName("deleting a state clears its accepting mark")
+	void deletingAStateClearsItsAcceptingMark() {
+		int q0 = f.state();
+		model.setAccepting(q0, true);
+
+		model.deleteState(q0);
+
+		assertFalse(model.isAccepting(q0));
+		assertFalse(model.getAcceptingStates().contains(q0));
+	}
+
+	@Test
+	@DisplayName("deleting the initial state leaves the automaton with no initial state")
+	void deletingTheInitialStateClearsIt() {
+		int q0 = f.state(), q1 = f.state();
+		model.setInitialState(q0);
+
+		model.deleteState(q0);
+
+		assertEquals(-1, model.getInitialState());
+
+		// Deleting some other state must not disturb it.
+		model.setInitialState(q1);
+		int q2 = f.state();
+		model.deleteState(q2);
+		assertEquals(q1, model.getInitialState());
+	}
+
 	@Nested
 	class UniqueTransitions {
 
@@ -155,24 +185,78 @@ class AutomatonModelTest {
 			int q0 = f.state(), q1 = f.state();
 			f.transition(q0, q1, 'a');
 
-			assertFalse(model.assureUniqueTransition(new Transition(q1, q0, 'a', LAMBDA, "")));
+			assertFalse(model.assureUniqueTransition(new Transition(q0, q1, 'a', LAMBDA, "")));
 		}
 
 		@Test
 		void allowsTheSameSymbolFromADifferentState() {
-			int q0 = f.state(), q1 = f.state();
+			int q0 = f.state(), q1 = f.state(), q2 = f.state();
 			f.transition(q0, q1, 'a');
 
-			assertTrue(model.assureUniqueTransition(new Transition(q0, q1, 'a', LAMBDA, "")));
+			assertTrue(model.assureUniqueTransition(new Transition(q2, q1, 'a', LAMBDA, "")));
 		}
 
 		@Test
-		void allowsTheSameSymbolWithADifferentStackPayload() {
-			int q0 = f.state(), q1 = f.state();
+		@DisplayName("for a DFA, one symbol may leave a state only once -- whatever else differs")
+		void rejectsASecondTransitionOnTheSameSymbolRegardlessOfPayload() {
+			int q0 = f.state(), q1 = f.state(), q2 = f.state();
 			f.transition(q0, q1, 'a', 'Z', "");
 
-			assertTrue(model.assureUniqueTransition(new Transition(q1, q0, 'a', 'Y', "")));
-			assertTrue(model.assureUniqueTransition(new Transition(q1, q0, 'a', 'Z', "A")));
+			// A DFA reads only the input symbol, so a different destination or stack payload does
+			// not make the choice deterministic again.
+			assertFalse(model.assureUniqueTransition(new Transition(q0, q2, 'a', LAMBDA, "")));
+			assertFalse(model.assureUniqueTransition(new Transition(q0, q1, 'a', 'Y', "")));
+			assertFalse(model.assureUniqueTransition(new Transition(q0, q1, 'a', 'Z', "A")));
+		}
+
+		@Test
+		void allowsADifferentSymbol() {
+			int q0 = f.state(), q1 = f.state();
+			f.transition(q0, q1, 'a');
+
+			assertTrue(model.assureUniqueTransition(new Transition(q0, q1, 'b', LAMBDA, "")));
+		}
+	}
+
+	@Nested
+	@DisplayName("a DPA also reads the stack, so its determinism rule is looser")
+	class DpaUniqueTransitions {
+
+		private ModelFixture dpa;
+
+		@BeforeEach
+		void setUp() {
+			dpa = ModelFixture.of(MachineType.DPA);
+		}
+
+		@Test
+		void allowsTheSameSymbolWithADifferentPopSymbol() {
+			int q0 = dpa.state(), q1 = dpa.state();
+			dpa.transition(q0, q1, 'a', 'Z', "");
+
+			assertTrue(dpa.model().assureUniqueTransition(new Transition(q0, q1, 'a', 'Y', "")));
+		}
+
+		@Test
+		void rejectsTheSameSymbolWithTheSamePopSymbol() {
+			int q0 = dpa.state(), q1 = dpa.state(), q2 = dpa.state();
+			dpa.transition(q0, q1, 'a', 'Z', "");
+
+			assertFalse(dpa.model().assureUniqueTransition(new Transition(q0, q2, 'a', 'Z', "AB")));
+		}
+
+		@Test
+		@DisplayName("a lambda pop matches any stack top, so it clashes with every pop on that symbol")
+		void aLambdaPopClashesWithEverything() {
+			int q0 = dpa.state(), q1 = dpa.state();
+			dpa.transition(q0, q1, 'a', 'Z', "");
+
+			assertFalse(dpa.model().assureUniqueTransition(new Transition(q0, q1, 'a', LAMBDA, "")));
+
+			ModelFixture other = ModelFixture.of(MachineType.DPA);
+			int p0 = other.state(), p1 = other.state();
+			other.transition(p0, p1, 'a', LAMBDA, "");
+			assertFalse(other.model().assureUniqueTransition(new Transition(p0, p1, 'a', 'Z', "")));
 		}
 	}
 
@@ -216,8 +300,8 @@ class AutomatonModelTest {
 			events.clear();
 
 			ArrayList<Transition> batch = new ArrayList<>();
-			batch.add(new Transition(q1, q0, 'a', LAMBDA, ""));
-			batch.add(new Transition(q1, q0, 'b', LAMBDA, ""));
+			batch.add(new Transition(q0, q1, 'a', LAMBDA, ""));
+			batch.add(new Transition(q0, q1, 'b', LAMBDA, ""));
 			model.addTransition(batch);
 
 			assertEquals(List.of("transitions"), events);

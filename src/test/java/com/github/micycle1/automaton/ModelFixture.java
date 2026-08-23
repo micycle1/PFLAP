@@ -67,8 +67,7 @@ public final class ModelFixture {
 	 * A transition consuming {@code symbol}. {@code push} doubles as the Mealy output symbol.
 	 */
 	public void transition(int tail, int head, char symbol, char pop, String push) {
-		// Transition's constructor takes (head, tail) in that order.
-		model.addTransition(new Transition(head, tail, symbol, pop, push));
+		model.addTransition(new Transition(tail, head, symbol, pop, push));
 	}
 
 	public void dpaOptions(boolean acceptByEmptyStack, boolean acceptByAcceptingState, Character initialStackSymbol) {

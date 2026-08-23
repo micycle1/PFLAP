@@ -115,22 +115,22 @@ class MealyTest {
 	@Test
 	@DisplayName("stepBackward truncates the output tape by the reverted transition's symbol")
 	void stepBackwardTruncatesTheOutput() {
-		int[] q = transducesXy();
+		transducesXy();
 		machine.beginStep("ab");
 		machine.stepForward();
 		machine.stepForward();
 
-		assertEquals("x", machine.stepBackward(q[1]).output());
-		assertEquals("", machine.stepBackward(q[0]).output());
+		assertEquals("x", machine.stepBackward().output());
+		assertEquals("", machine.stepBackward().output());
 	}
 
 	@Test
 	void steppingForwardAgainAfterARewindRebuildsTheSameTape() {
-		int[] q = transducesXy();
+		transducesXy();
 		machine.beginStep("ab");
 		machine.stepForward();
 		machine.stepForward();
-		machine.stepBackward(q[1]);
+		machine.stepBackward();
 
 		assertEquals("xy", machine.stepForward().output());
 	}
@@ -143,13 +143,43 @@ class MealyTest {
 	}
 
 	@Test
-	@DisplayName("BUG (preserved): run() reports COMPLETE when stuck, exactly as when finished")
-	void stuckAndFinishedAreIndistinguishable() {
+	@DisplayName("a run that gets stuck reports FAIL, not COMPLETE")
+	void gettingStuckIsDistinguishableFromFinishing() {
 		transducesXy();
+
 		RunResult stuck = machine.run("az");
-		assertEquals(Outcome.COMPLETE, stuck.outcome());
-		// Only the truncated output tape hints that the input was not consumed.
+		assertEquals(Outcome.FAIL, stuck.outcome());
+		// The tape written before the machine got stuck is still reported.
 		assertEquals("x", stuck.output());
+
 		assertEquals(Outcome.COMPLETE, machine.run("ab").outcome());
+	}
+
+	@Test
+	@DisplayName("stepping backwards repeatedly unwinds the whole tape")
+	void stepBackwardUnwindsMoreThanOneStep() {
+		transducesXy();
+		machine.beginStep("ab");
+		machine.stepForward();
+		machine.stepForward();
+
+		assertEquals("x", machine.stepBackward().output());
+		assertEquals("", machine.stepBackward().output());
+		assertEquals("", machine.stepBackward().output());
+	}
+
+	@Test
+	@DisplayName("a fast run and a stepped run produce the same output tape")
+	void fastRunAndSteppingAgree() {
+		transducesXy();
+
+		String fastRun = machine.run("ab").output();
+
+		machine.beginStep("ab");
+		machine.stepForward();
+		String stepped = machine.stepForward().output();
+
+		assertEquals("xy", fastRun);
+		assertEquals(fastRun, stepped);
 	}
 }

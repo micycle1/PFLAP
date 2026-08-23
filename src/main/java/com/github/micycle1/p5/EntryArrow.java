@@ -147,7 +147,7 @@ public final class EntryArrow {
 				stackPush = testForLambda(transitionSymbolEntry.getStringValue());
 		}
 
-		Transition t = new Transition(headID, tailID, transitionSymbol, stackPop, stackPush);
+		Transition t = new Transition(tailID, headID, transitionSymbol, stackPop, stackPush);
 
 		if (PFLAP.PApplet.app.model().assureUniqueTransition(t)) {
 			PFLAP.PApplet.app.history().buffer(new addTransition(t));

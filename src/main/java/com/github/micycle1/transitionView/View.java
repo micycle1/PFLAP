@@ -217,21 +217,21 @@ public final class View implements ModelListener {
 		while (!edges.isEmpty()) {
 			Transition edge = edges.poll();
 			AbstractArrow a;
-			State head = liveStates.get(edge.head); // need to save livestates
-			State tail = liveStates.get(edge.tail);
+			State head = liveStates.get(edge.getHead()); // need to save livestates
+			State tail = liveStates.get(edge.getTail());
 			
 			if (head.equals(tail)) {
-				a = new SelfArrow(head, new ArrayList<Transition>(model.edgesConnecting(edge.tail, edge.head)));
+				a = new SelfArrow(head, new ArrayList<Transition>(model.edgesConnecting(edge.getTail(), edge.getHead())));
 			} else {
-				if (model.edgesConnecting(edge.head, edge.tail).size() == 0) {
+				if (model.edgesConnecting(edge.getHead(), edge.getTail()).size() == 0) {
 					a = new DirectArrow(head, tail,
-							new ArrayList<Transition>(model.edgesConnecting(edge.tail, edge.head)));
+							new ArrayList<Transition>(model.edgesConnecting(edge.getTail(), edge.getHead())));
 				} else {
 					a = new BezierArrow(head, tail,
-							new ArrayList<Transition>(model.edgesConnecting(edge.tail, edge.head)));
+							new ArrayList<Transition>(model.edgesConnecting(edge.getTail(), edge.getHead())));
 				}
 			}
-			edges.removeAll(model.edgesConnecting(edge.tail, edge.head));
+			edges.removeAll(model.edgesConnecting(edge.getTail(), edge.getHead()));
 			liveTransitions.add(a);
 		}
 	}

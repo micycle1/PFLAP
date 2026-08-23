@@ -5,14 +5,15 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.util.stream.Stream;
-
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 
 import com.github.micycle1.automaton.Machine;
 import com.github.micycle1.automaton.MachineType;
 import com.github.micycle1.automaton.ModelFixture;
+import com.github.micycle1.automaton.Outcome;
+import com.github.micycle1.automaton.RunResult;
 import com.github.micycle1.automaton.StepResult;
 import com.github.micycle1.automaton.Symbols;
 
@@ -41,16 +42,8 @@ class AllMachinesSmokeTest {
 		return f;
 	}
 
-	/**
-	 * DPA is absent deliberately: its run() never seeds the stack and throws. That bug is pinned by
-	 * DPATest.fastRunThrowsBecauseTheStackWasNeverSeeded and is out of scope for this refactor.
-	 */
-	private static Stream<MachineType> fastRunnableMachines() {
-		return Stream.of(MachineType.DFA, MachineType.MEALY, MachineType.MOORE);
-	}
-
 	@ParameterizedTest(name = "{0}")
-	@org.junit.jupiter.params.provider.MethodSource("fastRunnableMachines")
+	@EnumSource(MachineType.class)
 	void runsToCompletionHeadlessly(MachineType type) {
 		Machine machine = acceptsAb(type).machine();
 
@@ -86,7 +79,7 @@ class AllMachinesSmokeTest {
 		machine.stepForward();
 		machine.stepForward();
 
-		assertEquals(1, machine.stepBackward(1).state());
+		assertEquals(1, machine.stepBackward().state());
 		assertEquals(2, machine.stepForward().state());
 	}
 
@@ -101,6 +94,45 @@ class AllMachinesSmokeTest {
 		StepResult stuck = machine.stepForward();
 		assertTrue(stuck.terminated());
 		assertFalse(stuck.accepted());
+	}
+
+	@ParameterizedTest(name = "{0}")
+	@EnumSource(MachineType.class)
+	@DisplayName("a fast run and a stepped run agree for every machine type")
+	void fastRunAgreesWithStepping(MachineType type) {
+		Machine machine = acceptsAb(type).machine();
+
+		RunResult fast = machine.run("ab");
+
+		machine.beginStep("ab");
+		machine.stepForward();
+		machine.stepForward();
+		StepResult end = machine.stepForward();
+
+		// A transducer reports COMPLETE rather than a verdict, but the tape must match.
+		assertEquals(fast.output(), end.output());
+		if (fast.outcome() != Outcome.COMPLETE) {
+			assertEquals(fast.outcome() == Outcome.SUCCESS, end.accepted());
+		}
+	}
+
+	@ParameterizedTest(name = "{0}")
+	@EnumSource(MachineType.class)
+	@DisplayName("a run that gets stuck reports FAIL for every machine type")
+	void gettingStuckAlwaysReportsFail(MachineType type) {
+		Machine machine = acceptsAb(type).machine();
+
+		assertEquals(Outcome.FAIL, machine.run("az").outcome());
+	}
+
+	@ParameterizedTest(name = "{0}")
+	@EnumSource(MachineType.class)
+	@DisplayName("with no initial state, a run reports FAIL rather than throwing")
+	void noInitialStateReportsFail(MachineType type) {
+		ModelFixture f = ModelFixture.of(type);
+		f.state();
+
+		assertEquals(Outcome.FAIL, f.<Machine>machine().run("a").outcome());
 	}
 
 	@ParameterizedTest(name = "{0}")

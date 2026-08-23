@@ -98,8 +98,8 @@ public final class AutomatonModel {
 		return machine.stepForward();
 	}
 
-	public StepResult stepBackward(Integer s) {
-		return machine.stepBackward(s);
+	public StepResult stepBackward() {
+		return machine.stepBackward();
 	}
 
 	// --- transitions ---
@@ -116,10 +116,17 @@ public final class AutomatonModel {
 		return transitionGraph.edges();
 	}
 
-	public boolean assureUniqueTransition(Transition t) { // does this work for all?
-		for (Transition a : transitionGraph.outEdges(t.getTail())) {
-			if (a.getSymbol() == t.getSymbol() && a.getStackPop() == t.getStackPop()
-					&& a.getStackPush().equals(t.getStackPush())) {
+	/**
+	 * Whether {@code t} can be added without making the automaton non-deterministic. The rule
+	 * belongs to the machine: what makes two transitions clash depends on what the machine looks at
+	 * when it chooses one.
+	 */
+	public boolean assureUniqueTransition(Transition t) {
+		if (!transitionGraph.nodes().contains(t.getTail())) {
+			return true;
+		}
+		for (Transition existing : transitionGraph.outEdges(t.getTail())) {
+			if (machine.conflicts(existing, t)) {
 				return false;
 			}
 		}
@@ -127,13 +134,13 @@ public final class AutomatonModel {
 	}
 
 	public void addTransition(Transition t) {
-		transitionGraph.addEdge(t.tail, t.head, t);
+		transitionGraph.addEdge(t.getTail(), t.getHead(), t);
 		fireTransitionsChanged();
 	}
 
 	public void addTransition(Collection<Transition> transitions) {
 		for (Transition t : transitions) {
-			transitionGraph.addEdge(t.tail, t.head, t);
+			transitionGraph.addEdge(t.getTail(), t.getHead(), t);
 		}
 		fireTransitionsChanged();
 	}
@@ -180,11 +187,20 @@ public final class AutomatonModel {
 		fireStateAdded(n);
 	}
 
+	/**
+	 * Removes a state and everything that referred to it: its edges, its accepting mark, and its
+	 * claim on being the initial state. A caller that wants to undo this must capture that metadata
+	 * first -- see the deleteStates command.
+	 * <p>
+	 * The state's output symbol is deliberately kept, so that resurrecting the state on undo does
+	 * not silently blank a Moore output symbol.
+	 */
 	public void deleteState(Integer n) {
-		// NOTE: the state's output symbol is deliberately kept. The view parks the deleted graphical node
-		// in its 'disposedStates' graveyard so that undo can resurrect it; dropping the logical
-		// state here would silently blank a Moore output symbol on undo.
 		transitionGraph.removeNode(n);
+		acceptingStates.remove(n);
+		if (initialState == n) {
+			initialState = -1;
+		}
 		fireStateRemoved(n);
 	}
 

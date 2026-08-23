@@ -1,17 +1,15 @@
 package com.github.micycle1.automaton.machines;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.BeforeEach;
-
-import com.github.micycle1.automaton.MachineType;
-import com.github.micycle1.automaton.ModelFixture;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import com.github.micycle1.automaton.MachineType;
+import com.github.micycle1.automaton.ModelFixture;
 import com.github.micycle1.automaton.Outcome;
 import com.github.micycle1.automaton.StepResult;
 
@@ -19,6 +17,9 @@ import com.github.micycle1.automaton.StepResult;
  * A Moore machine's output symbol belongs to the state, not the transition. It used to be read out
  * of the graphical p5.State via the view; it now lives in the model, which is what lets these tests
  * exist at all.
+ * <p>
+ * The output tape is the output of every state the machine occupies, beginning with the initial one,
+ * so n input symbols produce n+1 output symbols.
  */
 class MooreTest {
 
@@ -46,10 +47,11 @@ class MooreTest {
 	}
 
 	@Test
-	void readsStateOutputFromTheModelWithoutAView() {
+	@DisplayName("the tape is the output of every state visited, starting with the initial one")
+	void emitsTheOutputOfEveryStateVisited() {
 		chainXyz();
 		assertEquals(Outcome.COMPLETE, machine.run("ab").outcome());
-		assertEquals(2, machine.run("ab").output().length());
+		assertEquals("xyz", machine.run("ab").output());
 	}
 
 	@Test
@@ -61,37 +63,42 @@ class MooreTest {
 	}
 
 	@Test
-	void emptyInputProducesNoOutput() {
+	@DisplayName("empty input still emits the initial state's own output")
+	void emptyInputEmitsOnlyTheInitialStatesOutput() {
 		chainXyz();
-		assertEquals("", machine.run("").output());
+		assertEquals("x", machine.run("").output());
 	}
 
 	@Test
 	void aSecondRunDoesNotAppendToTheFirstOutput() {
 		chainXyz();
 		machine.run("ab");
-		assertEquals(2, machine.run("ab").output().length());
+		assertEquals("xyz", machine.run("ab").output());
 	}
 
 	@Test
-	void stoppingOnAnInvalidTransitionStillReportsComplete() {
+	@DisplayName("stopping on an invalid transition reports FAIL, with the tape written so far")
+	void stoppingOnAnInvalidTransitionReportsFail() {
 		chainXyz();
-		assertEquals(Outcome.COMPLETE, machine.run("az").outcome());
+		var stuck = machine.run("az");
+
+		assertEquals(Outcome.FAIL, stuck.outcome());
+		assertEquals("xy", stuck.output());
 	}
 
 	@Test
-	void steppingAccumulatesTheSourceStatesOutput() {
+	void steppingAccumulatesTheOutputOfEachStateEntered() {
 		int[] q = chainXyz();
 
-		assertEquals("", machine.beginStep("ab").output());
+		assertEquals("x", machine.beginStep("ab").output());
 
 		StepResult first = machine.stepForward();
 		assertEquals(q[1], first.state());
-		assertEquals("x", first.output());
+		assertEquals("xy", first.output());
 
 		StepResult second = machine.stepForward();
 		assertEquals(q[2], second.state());
-		assertEquals("xy", second.output());
+		assertEquals("xyz", second.output());
 	}
 
 	@Test
@@ -107,15 +114,26 @@ class MooreTest {
 	}
 
 	@Test
-	@DisplayName("stepBackward truncates the output tape by the reverted state's symbol")
+	@DisplayName("stepBackward truncates the tape by the output of the state being left")
 	void stepBackwardTruncatesTheOutput() {
-		int[] q = chainXyz();
+		chainXyz();
 		machine.beginStep("ab");
 		machine.stepForward();
 		machine.stepForward();
 
-		assertEquals("x", machine.stepBackward(q[1]).output());
-		assertEquals("", machine.stepBackward(q[0]).output());
+		assertEquals("xy", machine.stepBackward().output());
+		assertEquals("x", machine.stepBackward().output());
+	}
+
+	@Test
+	void steppingForwardAgainAfterARewindRebuildsTheSameTape() {
+		chainXyz();
+		machine.beginStep("ab");
+		machine.stepForward();
+		machine.stepForward();
+		machine.stepBackward();
+
+		assertEquals("xyz", machine.stepForward().output());
 	}
 
 	@Test
@@ -126,8 +144,8 @@ class MooreTest {
 	}
 
 	@Test
-	@DisplayName("BUG (preserved): run() uses the destination state's output, stepForward() the source's")
-	void runAndStepDisagreeOnWhichStatesOutputToEmit() {
+	@DisplayName("a fast run and a stepped run produce the same output tape")
+	void fastRunAndSteppingAgree() {
 		chainXyz();
 
 		String fastRun = machine.run("ab").output();
@@ -136,8 +154,7 @@ class MooreTest {
 		machine.stepForward();
 		String stepped = machine.stepForward().output();
 
-		assertEquals("yz", fastRun); // destinations q1, q2
-		assertEquals("xy", stepped); // sources q0, q1
-		assertNotEquals(fastRun, stepped);
+		assertEquals("xyz", fastRun);
+		assertEquals(fastRun, stepped);
 	}
 }

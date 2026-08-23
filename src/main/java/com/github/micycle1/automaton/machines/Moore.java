@@ -1,107 +1,53 @@
 package com.github.micycle1.automaton.machines;
 
-import com.github.micycle1.automaton.Transition;
-import com.github.micycle1.automaton.Machine;
 import com.github.micycle1.automaton.AutomatonModel;
 import com.github.micycle1.automaton.Outcome;
-import com.github.micycle1.automaton.RunResult;
-import com.github.micycle1.automaton.StepResult;
+import com.github.micycle1.automaton.Transition;
 
 /**
  * <b>Moore Machine</b>
- * <p>Each transition specifies only a symbol to consume.
- * Unlike other machines, states must specify an output symbol.
- * Transitioning from a state appends its output symbol to the machine output.
+ * <p>
+ * Transitions specify only a symbol to consume; the output symbol belongs to the state. The output
+ * tape is the output of every state the machine occupies, starting with the initial one -- so an
+ * input of n symbols produces n+1 output symbols.
  */
-
-public final class Moore implements Machine {
-
-	private Integer stepIndex, stepState;
-	private String output, stepInput;
-
-	private final AutomatonModel model;
+public final class Moore extends AbstractMachine {
 
 	public Moore(AutomatonModel model) {
-		this.model = model;
+		super(model);
 	}
 
 	@Override
-	public RunResult run(String input) {
+	protected void seed() {
+		output = model.getStateOutput(state);
+	}
 
-		int s = model.getInitialState();
-		char symbol;
-		output = "";
-
-		while (!(input.isEmpty())) {
-			symbol = input.charAt(0);
-			boolean ok = false;
-			for (Transition t : model.outEdges(s)) {
-				if (t.getSymbol() == symbol) {
-					input = input.substring(1);
-					s = t.head;
-					// BUG (preserved): run() appends the DESTINATION state's output symbol, while
-					// stepForward() appends the SOURCE state's. The two paths disagree.
-					output += model.getStateOutput(s);
-					ok = true;
-					break;
-				}
-			}
-			if (!ok) {
-				break;
+	@Override
+	protected Transition findTransition(int from, char symbol) {
+		for (Transition t : model.outEdges(from)) {
+			if (t.getSymbol() == symbol) {
+				return t;
 			}
 		}
-		return new RunResult(Outcome.COMPLETE, output);
+		return null;
 	}
 
 	@Override
-	public StepResult beginStep(String input) {
-		stepState = model.getInitialState();
-		stepInput = input;
-		output = "";
-		stepIndex = 0;
-		return StepResult.running(stepState).withOutput(output);
+	protected void applyEffects(Transition t) {
+		output += model.getStateOutput(t.getHead());
 	}
 
 	@Override
-	public StepResult stepForward() {
-		Integer prevState = stepState;
-
-		if (stepIndex < stepInput.length()) {
-			char symbol = stepInput.charAt(stepIndex);
-
-			boolean ok = false;
-			for (Transition t : model.outEdges(prevState)) {
-				if (t.getSymbol() == symbol) {
-					stepState = t.head;
-					// BUG (preserved): the SOURCE state's output symbol -- see run().
-					output += model.getStateOutput(prevState);
-					ok = true;
-					break;
-				}
-			}
-			if (!ok) {
-				return StepResult.terminated(stepState, false).withOutput(output);
-			}
-			stepIndex++;
-			return StepResult.running(stepState).withOutput(output);
-
-		} else {
-			StepResult r = StepResult.terminated(prevState, true).withOutput(output);
-			stepState = prevState;
-			return r;
-		}
+	protected boolean isAccepted() {
+		return true; // a transducer writes a tape; it does not accept or reject
 	}
 
 	@Override
-	public StepResult stepBackward(Integer s) {
-		stepIndex--;
-		output = output.substring(0, output.length() - model.getStateOutput(s).length());
-		stepState = s;
-		return StepResult.running(stepState).withOutput(output);
+	protected Outcome completedOutcome() {
+		return Outcome.COMPLETE;
 	}
 
 	public String getOutput() {
 		return output;
 	}
-
 }

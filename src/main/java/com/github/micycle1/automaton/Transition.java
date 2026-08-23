@@ -3,34 +3,47 @@ package com.github.micycle1.automaton;
 import java.io.Serializable;
 
 /**
- * AutomatonModel/Logical representation (not graphical) of transition.
+ * The logical (not graphical) representation of a transition: which states it joins, the symbol it
+ * consumes, and its stack effect.
+ * <p>
+ * Immutable, and deliberately <b>not</b> a record and without {@code equals}/{@code hashCode}: it
+ * is used as the edge object of a Guava {@code MutableNetwork}, which identifies edges by object
+ * identity. Value equality would silently merge two structurally identical parallel transitions
+ * into one edge.
  */
-public class Transition implements Serializable {
+public final class Transition implements Serializable {
 
-	public Integer head, tail;
-	protected char transitionSymbol;
-	/**
-	 * The single stack character that is consumed (popped off) by this transition. 
-	 */
-	protected char stackPop;
-	/**
-	 * The stack characters (represented by a string) that are pushed onto the stack by this transition.
-	 */
-	protected String stackPush = "";
+	private static final long serialVersionUID = 1L;
 
-	public Transition(Integer head, Integer tail, char transitionSymbol, char stackPop, String stackPush) {
-		this.head = head;
+	private final int tail, head;
+	private final char transitionSymbol;
+	/**
+	 * The single stack character this transition consumes (pops).
+	 */
+	private final char stackPop;
+	/**
+	 * The stack characters this transition pushes, top-first. For a Mealy machine this doubles as
+	 * the output symbol.
+	 */
+	private final String stackPush;
+
+	/**
+	 * @param tail the state the transition leaves
+	 * @param head the state the transition arrives at
+	 */
+	public Transition(int tail, int head, char transitionSymbol, char stackPop, String stackPush) {
 		this.tail = tail;
+		this.head = head;
 		this.transitionSymbol = transitionSymbol;
 		this.stackPop = stackPop;
-		this.stackPush = stackPush;
+		this.stackPush = stackPush == null ? "" : stackPush;
 	}
 
-	public Integer getHead() {
+	public int getHead() {
 		return head;
 	}
 
-	public Integer getTail() {
+	public int getTail() {
 		return tail;
 	}
 
@@ -50,5 +63,4 @@ public class Transition implements Serializable {
 	public String toString() {
 		return tail + " -> " + transitionSymbol + " -> " + head;
 	}
-
 }

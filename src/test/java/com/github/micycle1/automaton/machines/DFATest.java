@@ -151,8 +151,8 @@ class DFATest {
 		machine.stepForward();
 		machine.stepForward();
 
-		machine.stepBackward(q[1]);
-		machine.stepBackward(q[0]);
+		assertEquals(q[1], machine.stepBackward().state());
+		assertEquals(q[0], machine.stepBackward().state());
 
 		assertEquals(q[1], machine.stepForward().state());
 		assertEquals(q[2], machine.stepForward().state());
@@ -166,11 +166,22 @@ class DFATest {
 	}
 
 	@Test
-	@DisplayName("BUG (preserved): no initial state makes the machine throw rather than report FAIL")
-	void noInitialStateThrows() {
+	@DisplayName("with no initial state, a run reports FAIL rather than throwing")
+	void noInitialStateReportsFail() {
 		int q0 = f.state();
 		f.accepting(q0);
-		// AutomatonModel.getInitialState() is -1, which is not a node, so Guava rejects the outEdges lookup.
-		org.junit.jupiter.api.Assertions.assertThrows(IllegalArgumentException.class, () -> machine.run("a"));
+		// getInitialState() is -1, which is not a node in the graph. The machine checks for that
+		// rather than letting Guava reject the outEdges lookup.
+		assertEquals(Outcome.FAIL, machine.run("a").outcome());
+	}
+
+	@Test
+	@DisplayName("with no initial state, stepping terminates immediately rather than throwing")
+	void noInitialStateTerminatesStepping() {
+		f.state();
+
+		StepResult start = machine.beginStep("a");
+		assertTrue(start.terminated());
+		assertFalse(start.accepted());
 	}
 }

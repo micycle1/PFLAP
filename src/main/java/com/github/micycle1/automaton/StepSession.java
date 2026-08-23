@@ -110,8 +110,10 @@ public final class StepSession {
 			if (visitedIndex > 0) {
 				visitedIndex--;
 				remainingInput = initialInput.substring(visitedIndex);
-				liveState = visited.get(visitedIndex);
-				apply(model.stepBackward(liveState));
+				// The machine rewinds itself and reports where it landed, rather than being told.
+				StepResult r = model.stepBackward();
+				apply(r);
+				liveState = r.state();
 			}
 		}
 	}
