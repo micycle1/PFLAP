@@ -25,6 +25,9 @@ import controlP5.Textfield;
 import com.github.micycle1.main.HistoryHandler;
 import com.github.micycle1.main.PFLAP;
 
+import java.util.List;
+
+import com.github.micycle1.automaton.MachineType.EntryField;
 import com.github.micycle1.automaton.Transition;
 import com.github.micycle1.automaton.AutomatonModel;
 
@@ -50,6 +53,16 @@ public final class EntryArrow {
 		SYMBOL, POP, PUSH;
 	}
 	private entryTypes entryType = entryTypes.SYMBOL;
+
+	/**
+	 * The field the user is prompted for after {@code current}, or null when this machine asks
+	 * for nothing more.
+	 */
+	private static EntryField nextField(EntryField current) {
+		List<EntryField> fields = PFLAP.mode.entryFields();
+		int i = fields.indexOf(current);
+		return (i >= 0 && i + 1 < fields.size()) ? fields.get(i + 1) : null;
+	}
 
 	public EntryArrow(State head, State tail) {
 		this.head = head;
@@ -122,16 +135,10 @@ public final class EntryArrow {
 		switch (entryType) {
 			case SYMBOL :
 				transitionSymbol = testForLambda(transitionSymbolEntry.getStringValue().charAt(0));
-				switch (PFLAP.mode) {
-					case MOORE :
-					case DFA :
-						break;
-					case DPA :
-						this.entryType = entryTypes.POP;
-						return;
-					case MEALY :
-						this.entryType = entryTypes.PUSH;
-						return;
+				EntryField next = nextField(EntryField.SYMBOL);
+				if (next != null) {
+					this.entryType = entryTypes.valueOf(next.name());
+					return;
 				}
 				break;
 			case POP :

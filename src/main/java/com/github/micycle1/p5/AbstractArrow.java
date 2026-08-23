@@ -36,23 +36,8 @@ public abstract class AbstractArrow {
 		this.tail = tail;
 		this.transitions = transitions;
 		
-		switch (PFLAP.mode) {
-			case MOORE :
-			case DFA :
-				for (Transition t : transitions) {
-					transitionInfo += t.getSymbol() + "\n";
-				}
-				break;
-			case DPA :
-				for (Transition t : transitions) {
-					transitionInfo += t.getSymbol() + " ; " + t.getStackPop() + "/" + t.getStackPush() + "\n";
-				}
-				break;
-			case MEALY :
-				for (Transition t : transitions) {
-					transitionInfo += t.getSymbol() + " ; " + t.getStackPush() + "\n";
-				}
-				break;
+		for (Transition t : transitions) {
+			transitionInfo += PFLAP.mode.transitionLabel(t) + "\n";
 		}
 		initCP5();
 		update();

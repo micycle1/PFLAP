@@ -323,62 +323,32 @@ public class Controller implements Initializable {
 				}
 			} while (result.get().contains(" "));
 
-			switch (PFLAP.mode) {
-				case DPA :
-					dialog.setTitle("Initial Stack Symbol Input");
-					dialog.setContentText("Stack Symbol Input");
-					Optional<String> stackSymbol;
-					do {
-						dialog.getEditor().clear();
-						stackSymbol = dialog.showAndWait();
-						if (!result.isPresent()) {
-							return;
-						}
-						if (stackSymbol.get().length() == 1) {
-							PApplet.app.model().setDpaOptions(PApplet.app.model().getDpaOptions().withInitialStackSymbol(stackSymbol.get().charAt(0))); // todo test for lambda
-							Step.beginStep(result.get());
-						} else {
-							Notification.addNotification("Invalid Stack Symbol",
-									"Initial Stack Symbol must be single character.");
-						}
-					} while (stackSymbol.get().length() != 1); // or set max length (=1)
-					break;
-				case DFA :
-				case MEALY :
-				case MOORE :
-					Step.beginStep(result.get());
-				default :
-					break;
+			if (PFLAP.mode.usesStack()) {
+				// todo
+				dialog.setTitle("Initial Stack Symbol Input");
+				dialog.setContentText("Stack Symbol Input");
+				Optional<String> stackSymbol;
+				do {
+					dialog.getEditor().clear();
+					stackSymbol = dialog.showAndWait();
+					if (!result.isPresent()) {
+						return;
+					}
+					if (stackSymbol.get().length() == 1) {
+						// todo test for lambda
+						PApplet.app.model().setDpaOptions(
+							PApplet.app.model().getDpaOptions().withInitialStackSymbol(stackSymbol.get().charAt(0)));
+						Step.beginStep(result.get());
+					} else {
+						Notification.addNotification("Invalid Stack Symbol",
+							"Initial Stack Symbol must be single character.");
+					}
+				} while (stackSymbol.get().length() != 1);
+			} else {
+				Step.beginStep(result.get());
 			}
 		} else {
 			Notification.addNotification(noInitialState);
-		}
-	}
-
-	/**
-	 * Presents a fast-run result to the user. The model used to raise these notifications itself;
-	 * deciding how to show a result is the UI's job.
-	 */
-	private void present(RunResult result) {
-		switch (result.outcome()) {
-			case SUCCESS :
-				Notification.addNotification(Consts.notificationData.machineAccepted);
-				break;
-			case NOTACCEPTING :
-				Notification.addNotification(Consts.notificationData.machineRejected);
-				break;
-			case FAIL :
-				Notification.addNotification(Consts.notificationData.machineFailed);
-				break;
-			case COMPLETE :
-				// Transducers (Mealy/Moore) have no accept/reject, only an output tape.
-				if (PFLAP.mode == MachineType.MEALY || PFLAP.mode == MachineType.MOORE) {
-					Notification.addNotification("Machine Terminated",
-							"The machine terminated with output: " + result.output());
-				}
-				break;
-			default :
-				break;
 		}
 	}
 
@@ -403,39 +373,29 @@ public class Controller implements Initializable {
 				}
 			} while (result.get().contains(" "));
 
-			switch (PFLAP.mode) {
-				case DFA :
-					PApplet.app.runMachine(result.get());
-					break;
-				case DPA :
-					// todo
-					dialog.setTitle("Initial Stack Symbol Input");
-					dialog.setContentText("Stack Symbol Input");
-					Optional<String> stackSymbol;
-					do {
-						dialog.getEditor().clear();
-						stackSymbol = dialog.showAndWait();
-						if (!result.isPresent()) {
-							return;
-						}
-						if (stackSymbol.get().length() == 1) {
-							PApplet.app.model().setDpaOptions(PApplet.app.model().getDpaOptions().withInitialStackSymbol(stackSymbol.get().charAt(0))); // todo test for lambda
-							PApplet.app.runMachine(result.get());
-						} else {
-							Notification.addNotification("Invalid Stack Symbol",
-									"Initial Stack Symbol must be single character.");
-						}
-					} while (stackSymbol.get().length() != 1); // or set max length to 1?
-					break;
-				case MEALY :
-					PApplet.app.runMachine(result.get());
-					break;
-				case MOORE :
-					PApplet.app.runMachine(result.get()); // todo check every state has symbol
-					break;
-				default :
-					break;
-
+			if (PFLAP.mode.usesStack()) {
+				// todo
+				dialog.setTitle("Initial Stack Symbol Input");
+				dialog.setContentText("Stack Symbol Input");
+				Optional<String> stackSymbol;
+				do {
+					dialog.getEditor().clear();
+					stackSymbol = dialog.showAndWait();
+					if (!result.isPresent()) {
+						return;
+					}
+					if (stackSymbol.get().length() == 1) {
+						// todo test for lambda
+						PApplet.app.model().setDpaOptions(
+							PApplet.app.model().getDpaOptions().withInitialStackSymbol(stackSymbol.get().charAt(0)));
+						PApplet.app.runMachine(result.get());
+					} else {
+						Notification.addNotification("Invalid Stack Symbol",
+							"Initial Stack Symbol must be single character.");
+					}
+				} while (stackSymbol.get().length() != 1);
+			} else {
+				PApplet.app.runMachine(result.get());
 			}
 		} else {
 			Notification.addNotification(noInitialState);

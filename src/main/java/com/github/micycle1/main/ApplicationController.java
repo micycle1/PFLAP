@@ -149,8 +149,10 @@ public final class ApplicationController implements AppContext {
 				break;
 			case COMPLETE :
 				// Transducers (Mealy/Moore) have no accept/reject, only an output tape.
-				Notification.addNotification("Machine Terminated",
-						"The machine terminated with output: " + result.output());
+				if (type.isTransducer()) {
+					Notification.addNotification("Machine Terminated",
+							"The machine terminated with output: " + result.output());
+				}
 				break;
 			default :
 				break;

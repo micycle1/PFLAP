@@ -118,16 +118,9 @@ public class Step {
 			p.fill(0, 0, 0);
 			p.textAlign(PConstants.LEFT, PConstants.BOTTOM);
 			p.text("Input: [" + s.getRemainingInput() + "]", stepGUIPadding * 2, p.height - 50);
-			switch (PFLAP.mode) {
-				case DFA :
-					break;
-				case DPA :
-					p.text("Stack: [" + s.getStack() + "]", stepGUIPadding * 2, p.height - 30);
-					break;
-				case MEALY :
-				case MOORE :
-					p.text("Output: [" + s.getOutput() + "]", stepGUIPadding * 2, p.height - 30);
-					break;
+			String status = PFLAP.mode.stepStatusLine(s);
+			if (status != null) {
+				p.text(status, stepGUIPadding * 2, p.height - 30);
 			}
 
 			PApplet.view.highlightState(s.getLiveState(), colorToRGB(255, 0, 255));// specify color
