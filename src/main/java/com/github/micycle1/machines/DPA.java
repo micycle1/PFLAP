@@ -102,8 +102,8 @@ public class DPA implements Machine {
 	public RunResult run(String input) {
 
 		// BUG (preserved): the stack is never seeded with initialStackSymbol here (only beginStep
-		// does that), so stack.peek() below is null on the first fast-run and only lambda-pop
-		// transitions can fire.
+		// does that), so on a fresh machine stack.peek() below is null and comparing it against the
+		// transition's pop symbol throws NullPointerException. See DPATest.
 		int s = Model.getInitialState();
 		char symbol;
 

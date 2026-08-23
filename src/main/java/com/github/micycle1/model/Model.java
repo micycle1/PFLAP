@@ -47,6 +47,10 @@ public final class Model {
 		listeners.add(l);
 	}
 
+	public static void removeListener(ModelListener l) {
+		listeners.remove(l);
+	}
+
 	private static void fireTransitionsChanged() {
 		listeners.forEach(ModelListener::onTransitionsChanged);
 	}
