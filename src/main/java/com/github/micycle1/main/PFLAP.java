@@ -172,6 +172,7 @@ public final class PFLAP {
 			cp5.setFont(PFLAP.cp5Font);
 			mode = modes.DFA;
 			view = new View(this);
+			Model.addListener(view);
 			historyList = new HistoryList();
 
 			zoomPanScalep = zoomPan.getZoomScale();

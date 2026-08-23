@@ -36,7 +36,7 @@ import processing.core.PVector;
 
 public class State implements Serializable {
 
-	private String label, moorePush = "";
+	private String label;
 	private transient ControlP5 cp5, resizeGUI;
 	private transient ListBox stateOptions;
 	private transient Slider sizeSlider;
@@ -177,7 +177,8 @@ public class State implements Serializable {
 						public void controlEvent(CallbackEvent input) {
 							if (input.getAction() == 100) {
 								if (moorePushInput.getStringValue().length() > 0) {
-									moorePush = Functions.testForLambda(moorePushInput.getStringValue());
+									Model.setStateOutput(abstractID,
+											Functions.testForLambda(moorePushInput.getStringValue()));
 									PFLAP.allowGUIInterraction = true;
 									moorePushInput.setFocus(false).hide();
 								} else {
@@ -186,7 +187,7 @@ public class State implements Serializable {
 							}
 						}
 					});
-			if (moorePush == "") {
+			if (Model.getStateOutput(abstractID).isEmpty()) {
 				moorePushInput.setFocus(true).show();
 				PFLAP.allowGUIInterraction = false;
 			} else {
@@ -233,7 +234,7 @@ public class State implements Serializable {
 			p.fill(0);
 			p.textAlign(PApplet.LEFT);
 			p.textSize(18);
-			p.text("[" + moorePush + "]", position.x + 5 + radius / 2, position.y + 5 - radius / 2);
+			p.text("[" + Model.getStateOutput(abstractID) + "]", position.x + 5 + radius / 2, position.y + 5 - radius / 2);
 			p.textAlign(PApplet.CENTER, PApplet.CENTER);
 		}
 		highlighted = false;
@@ -269,7 +270,7 @@ public class State implements Serializable {
 	}
 
 	public String getMoorePush() {
-		return moorePush;
+		return Model.getStateOutput(abstractID);
 	}
 
 	public PVector getSelectedPosition() {

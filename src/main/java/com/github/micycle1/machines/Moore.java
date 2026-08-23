@@ -1,7 +1,6 @@
 package com.github.micycle1.machines;
 
 import com.github.micycle1.main.Step;
-import com.github.micycle1.main.PFLAP.PApplet;
 import com.github.micycle1.model.LogicalTransition;
 import com.github.micycle1.model.Machine;
 import com.github.micycle1.model.Model;
@@ -35,7 +34,7 @@ public final class Moore implements Machine {
 				if (t.getSymbol() == symbol) {
 					input = input.substring(1);
 					s = t.head;
-					output += PApplet.view.getStateByID(s).getMoorePush();
+					output += Model.getStateOutput(s);
 					ok = true;
 					break;
 				}
@@ -66,7 +65,7 @@ public final class Moore implements Machine {
 			for (LogicalTransition t : Model.transitionGraph.outEdges(prevState)) {
 				if (t.getSymbol() == symbol) {
 					stepState = t.head;
-					output += PApplet.view.getStateByID(prevState).getMoorePush();
+					output += Model.getStateOutput(prevState);
 					ok = true;
 					break;
 				}
@@ -88,7 +87,7 @@ public final class Moore implements Machine {
 	@Override
 	public void stepBackward(Integer s) {
 		stepIndex--;
-		output = output.substring(0, output.length() - PApplet.view.getStateByID(s).getMoorePush().length());
+		output = output.substring(0, output.length() - Model.getStateOutput(s).length());
 		stepState = s;
 	}
 

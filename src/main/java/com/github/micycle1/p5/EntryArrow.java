@@ -37,6 +37,11 @@ public final class EntryArrow {
 	private char transitionSymbol, stackPop;
 	private String stackPush = "";
 	private State head, tail;
+	/**
+	 * The model IDs of head/tail, resolved once here at the UI boundary so that the model never has
+	 * to translate graphical objects into IDs.
+	 */
+	private final int headID, tailID;
 	private PVector midPoint, directHead;
 	private float angle;
 	public boolean dispose = false;
@@ -49,6 +54,8 @@ public final class EntryArrow {
 	public EntryArrow(State head, State tail) {
 		this.head = head;
 		this.tail = tail;
+		this.headID = PFLAP.PApplet.view.getIDByState(head);
+		this.tailID = PFLAP.PApplet.view.getIDByState(tail);
 		midPoint = new PVector((head.getPosition().x + tail.getPosition().x) / 2,
 				(head.getPosition().y + tail.getPosition().y) / 2);
 		angle = angleBetween(head.getPosition(), tail.getPosition()) % TWO_PI;
@@ -135,7 +142,7 @@ public final class EntryArrow {
 				stackPush = testForLambda(transitionSymbolEntry.getStringValue());
 		}
 
-		LogicalTransition t = new LogicalTransition(head, tail, transitionSymbol, stackPop, stackPush);
+		LogicalTransition t = new LogicalTransition(headID, tailID, transitionSymbol, stackPop, stackPush);
 
 		if (Model.assureUniqueTransition(t)) {
 			HistoryHandler.buffer(new addTransition(t));

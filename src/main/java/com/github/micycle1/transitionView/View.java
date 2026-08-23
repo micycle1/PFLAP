@@ -22,6 +22,7 @@ import com.github.micycle1.main.PFLAP;
 
 import com.github.micycle1.model.LogicalTransition;
 import com.github.micycle1.model.Model;
+import com.github.micycle1.model.ModelListener;
 
 import com.github.micycle1.p5.AbstractArrow;
 import com.github.micycle1.p5.BezierArrow;
@@ -38,7 +39,7 @@ import processing.core.PVector;
  * handle initial & accepting state here, not in state class
  * @author micycle1
  */
-public final class View {
+public final class View implements ModelListener {
 
 	private final ArrayList<AbstractArrow> liveTransitions; // rendered transitions (type of transition) or hashmap of tail state to transition
 	private final BiMap<Integer, State> liveStates; // record of cp5 state objects
@@ -75,10 +76,25 @@ public final class View {
 		return s;
 	}
 	
+	@Override
+	public void onTransitionsChanged() {
+		rebuild();
+	}
+
+	@Override
+	public void onStateAdded(Integer id) {
+		rebuild(id);
+	}
+
+	@Override
+	public void onStateRemoved(Integer id) {
+		deleteState(id);
+	}
+
 	/**
-	 * Called by model only
+	 * Called by the model, via {@link #onStateRemoved(Integer)}.
 	 */
-	public void deleteState(int n) {
+	private void deleteState(int n) {
 		disposedStates.put(n, liveStates.get(n));
 		disposedStates.get(n).deselect();
 		liveStates.remove(n);
@@ -187,7 +203,8 @@ public final class View {
 	 * Rebuilds list of p5 arrows
 	 * todo Rebuild only those that are affected?
 	 */
-	public void rebuild() {	
+	public void rebuild() {
+		checkInvariant();
 		liveTransitions.forEach(t -> t.disposeUI());
 		liveTransitions.clear();
 		LinkedList<LogicalTransition> edges = new LinkedList<>(Model.transitionGraph.edges());
@@ -214,6 +231,20 @@ public final class View {
 		}
 	}
 	
+	/**
+	 * Every state in the model graph must have exactly one live GUI node, otherwise
+	 * {@link #rebuild()} would NPE on an edge endpoint. Fail loudly instead.
+	 */
+	private void checkInvariant() {
+		for (Integer n : Model.getStates()) {
+			if (!liveStates.containsKey(n)) {
+				throw new IllegalStateException(
+						"View/Model desync: model state " + n + " has no live GUI node. live=" + liveStates.keySet()
+								+ " disposed=" + disposedStates.keySet());
+			}
+		}
+	}
+
 	public void rebuild(Integer n) {
 		if (disposedStates.keySet().contains(n)) {
 			liveStates.put(n, disposedStates.get(n));

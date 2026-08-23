@@ -2,9 +2,6 @@ package com.github.micycle1.model;
 
 import java.io.Serializable;
 
-import com.github.micycle1.main.PFLAP;
-import com.github.micycle1.p5.State;
-
 /**
  * Model/Logical representation (not graphical) of transition.
  */
@@ -24,14 +21,6 @@ public class LogicalTransition implements Serializable {
 	public LogicalTransition(Integer head, Integer tail, char transitionSymbol, char stackPop, String stackPush) {
 		this.head = head;
 		this.tail = tail;
-		this.transitionSymbol = transitionSymbol;
-		this.stackPop = stackPop;
-		this.stackPush = stackPush;
-	}
-
-	public LogicalTransition(State head, State tail, char transitionSymbol, char stackPop, String stackPush) {
-		this.head = PFLAP.PApplet.view.getIDByState(head);
-		this.tail = PFLAP.PApplet.view.getIDByState(tail);
 		this.transitionSymbol = transitionSymbol;
 		this.stackPop = stackPop;
 		this.stackPush = stackPush;
