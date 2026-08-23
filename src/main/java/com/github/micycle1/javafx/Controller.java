@@ -137,7 +137,7 @@ public class Controller implements Initializable {
 		fileChooser.setInitialDirectory(new File(System.getProperty("user.dir")));
 		File f = fileChooser.showOpenDialog(stage);
 		if (f != null) {
-			PApplet.app.history().loadHistory(f.getAbsolutePath());
+			PApplet.app.load(f.getAbsolutePath());
 			machineMenu.getItems().forEach(m -> m.setDisable(false));
 			switch (PFLAP.mode) {
 				case DFA :
@@ -166,7 +166,7 @@ public class Controller implements Initializable {
 		fileChooser.setInitialDirectory(new File(System.getProperty("user.dir")));
 		File f = fileChooser.showSaveDialog(stage);
 		if (f != null) {
-			PApplet.app.history().saveHistory(f.getAbsolutePath());
+			PApplet.app.save(f.getAbsolutePath());
 		}
 	}
 

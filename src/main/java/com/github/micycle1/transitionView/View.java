@@ -7,6 +7,7 @@ import static processing.core.PApplet.constrain;
 import static processing.core.PConstants.CENTER;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedList;
 
@@ -267,16 +268,23 @@ public final class View implements ModelListener {
 	}
 	
 	/**
-	 * Export live GUI states to HistoryHandler
+	 * Where each live node currently sits, for saving.
 	 */
-	public BiMap<Integer, State> save() {
-		return liveStates;
+	public ViewLayout exportLayout() {
+		HashMap<Integer, ViewLayout.NodeLayout> nodes = new HashMap<>();
+		liveStates.forEach((id, s) -> nodes.put(id, new ViewLayout.NodeLayout(s.getPosition().x, s.getPosition().y,
+				s.getRadius(), s.getLabel())));
+		return new ViewLayout(nodes);
 	}
-	
-	@SuppressWarnings("unchecked")
-	public void load(Object liveStates) {
-		this.liveStates.putAll((BiMap<Integer, State>) liveStates);
-		this.liveStates.values().forEach(s -> s.initCP5());
+
+	/**
+	 * Builds graphical nodes for a loaded layout. The model must already hold the matching states.
+	 */
+	public void applyLayout(ViewLayout layout) {
+		layout.nodes().forEach((id, n) -> {
+			State s = new State(new PVector(n.x(), n.y()), id, n.label(), n.radius());
+			liveStates.put(id, s);
+		});
 	}
 
 	public AbstractArrow transitionMouseOver(PVector mouseClick) {

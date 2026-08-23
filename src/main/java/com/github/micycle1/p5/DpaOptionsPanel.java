@@ -84,10 +84,17 @@ public final class DpaOptionsPanel {
 	}
 
 	public void show() {
-		// model.reset() restored the option defaults; re-sync the widgets to them.
-		acceptByStackEmpty.setValue(model.getDpaOptions().acceptByEmptyStack());
-		acceptByAcceptState.setValue(model.getDpaOptions().acceptByAcceptingState());
+		syncFromModel();
 		acceptByStackEmpty.show();
 		acceptByAcceptState.show();
+	}
+
+	/**
+	 * Pulls the widgets back in line with the model, after a reset restored the option defaults or a
+	 * load replaced them.
+	 */
+	public void syncFromModel() {
+		acceptByStackEmpty.setValue(model.getDpaOptions().acceptByEmptyStack());
+		acceptByAcceptState.setValue(model.getDpaOptions().acceptByAcceptingState());
 	}
 }

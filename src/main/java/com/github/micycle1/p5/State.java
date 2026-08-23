@@ -8,8 +8,6 @@ import static com.github.micycle1.main.PFLAP.p;
 import static com.github.micycle1.main.PFLAP.stateColour;
 import static com.github.micycle1.main.PFLAP.stateSelectedColour;
 
-import java.io.Serializable;
-
 import com.github.micycle1.commands.setInitialState;
 import com.github.micycle1.commands.toggleAccepting;
 
@@ -34,15 +32,15 @@ import processing.core.PApplet;
 import processing.core.PGraphics;
 import processing.core.PVector;
 
-public class State implements Serializable {
+public class State {
 
 	private String label;
-	private transient ControlP5 cp5, resizeGUI;
-	private transient ListBox stateOptions;
-	private transient Slider sizeSlider;
-	private transient ControlListener listener, sizeSliderListener;
-	private transient Textfield moorePushInput;
-	private transient boolean selected = false, highlighted = false;
+	private ControlP5 cp5, resizeGUI;
+	private ListBox stateOptions;
+	private Slider sizeSlider;
+	private ControlListener listener, sizeSliderListener;
+	private Textfield moorePushInput;
+	private boolean selected = false, highlighted = false;
 	private PVector position, selectedPosition;
 
 	private int radius = stateRadius, highlightColor;
@@ -92,6 +90,17 @@ public class State implements Serializable {
 	public State(PVector XY, int liveID) {
 		label = "q" + liveID;
 		this.abstractID = liveID;
+		position = XY;
+		initCP5();
+	}
+
+	/**
+	 * Rebuilds a node from a saved layout, keeping its label and size.
+	 */
+	public State(PVector XY, int id, String label, int radius) {
+		this.label = label;
+		this.abstractID = id;
+		this.radius = radius;
 		position = XY;
 		initCP5();
 	}

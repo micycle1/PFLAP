@@ -1,13 +1,22 @@
 package com.github.micycle1.main;
 
 import com.github.micycle1.automaton.AutomatonModel;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.io.InvalidClassException;
+import java.io.ObjectInputStream;
+import java.io.ObjectOutputStream;
+
 import com.github.micycle1.automaton.MachineFactory;
 import com.github.micycle1.automaton.MachineType;
+import com.github.micycle1.automaton.ModelSnapshot;
 import com.github.micycle1.automaton.RunResult;
 import com.github.micycle1.automaton.StepSession;
 import com.github.micycle1.p5.DpaOptionsPanel;
 import com.github.micycle1.p5.Notification;
 import com.github.micycle1.transitionView.View;
+import com.github.micycle1.transitionView.ViewLayout;
 
 /**
  * The composition root: the one place that knows about both the automaton and the UI that edits it.
@@ -82,6 +91,49 @@ public final class ApplicationController implements AppContext {
 	 */
 	public void runMachine(String input) {
 		present(model.run(input));
+	}
+
+	/**
+	 * Writes the automaton and its layout. Undo history is not saved -- see {@link SaveFile}.
+	 */
+	public void save(String path) {
+		try (ObjectOutputStream out = new ObjectOutputStream(new FileOutputStream(path))) {
+			out.writeObject(new SaveFile(ModelSnapshot.of(type, model), view.exportLayout()));
+		} catch (IOException e) {
+			Notification.addNotification("Saving Failed", "Could not save the machine file.");
+			System.err.println(e.getMessage());
+		}
+	}
+
+	/**
+	 * Replaces the current automaton with one read from disk.
+	 */
+	public void load(String path) {
+		PFLAP.p.noLoop();
+		try (ObjectInputStream in = new ObjectInputStream(new FileInputStream(path))) {
+			SaveFile file = (SaveFile) in.readObject();
+			if (file.formatVersion() != SaveFile.CURRENT_VERSION) {
+				throw new InvalidClassException("save format version " + file.formatVersion());
+			}
+			ModelSnapshot snapshot = file.model();
+			ViewLayout layout = file.layout();
+
+			// Layout first: the view's rebuild asserts that every model state has a graphical node,
+			// and restoring the snapshot fires those events.
+			PFLAP.mode = snapshot.type();
+			reset(snapshot.type());
+			view.applyLayout(layout);
+			snapshot.restore(model);
+			// The snapshot's DPA options replaced the defaults reset() installed.
+			dpaOptionsPanel.syncFromModel();
+		} catch (InvalidClassException | ClassCastException e) {
+			Notification.addNotification("Loading Failed",
+					"Could not load the machine file. (You are attempting to load a save from a different version of PFLAP).");
+		} catch (IOException | ClassNotFoundException e) {
+			Notification.addNotification("Loading Failed", "Could not load the machine file (IO Error).");
+		} finally {
+			PFLAP.p.loop();
+		}
 	}
 
 	private void present(RunResult result) {

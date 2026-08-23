@@ -1,5 +1,7 @@
 package com.github.micycle1.automaton;
 
+import java.io.Serializable;
+
 /**
  * Acceptance configuration for a {@link com.github.micycle1.automaton.machines.DPA DPA}. These used to be read
  * straight off two controlP5 toggles owned by the machine class; the machine now consumes plain
@@ -9,7 +11,8 @@ package com.github.micycle1.automaton;
  * @param acceptByAcceptingState accept when the terminating state is an accepting one
  * @param initialStackSymbol the symbol the stack is seeded with, or {@code null} if unset
  */
-public record DpaOptions(boolean acceptByEmptyStack, boolean acceptByAcceptingState, Character initialStackSymbol) {
+public record DpaOptions(boolean acceptByEmptyStack, boolean acceptByAcceptingState, Character initialStackSymbol)
+		implements Serializable {
 
 	/**
 	 * Matches the defaults the two toggles used to be created with.

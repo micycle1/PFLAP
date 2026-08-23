@@ -283,4 +283,11 @@ public final class AutomatonModel {
 	public int getLastID() {
 		return nextStateID - 1;
 	}
+
+	/**
+	 * The next ID that will be handed out; snapshotted so a reload keeps allocating fresh IDs.
+	 */
+	public int getNextStateID() {
+		return nextStateID;
+	}
 }
