@@ -9,7 +9,10 @@ import static com.github.micycle1.main.PFLAP.stateColour;
 import static com.github.micycle1.main.PFLAP.stateSelectedColour;
 
 import com.github.micycle1.commands.deleteStates;
+import com.github.micycle1.commands.relabelState;
+import com.github.micycle1.commands.resizeState;
 import com.github.micycle1.commands.setInitialState;
+import com.github.micycle1.commands.setStateOutput;
 import com.github.micycle1.commands.toggleAccepting;
 
 import controlP5.CallbackEvent;
@@ -44,6 +47,8 @@ public class State {
 	private PVector position, selectedPosition;
 
 	private int radius = stateRadius, highlightColor;
+	/** The size the resize slider opened at, so the whole drag becomes one undo step. */
+	private int radiusBeforeResize;
 	private final int abstractID;
 
 	/**
@@ -72,7 +77,8 @@ public class State {
 			@Override
 			public void controlEvent(CallbackEvent input) {
 				if (input.getAction() == 100) {
-				renameState.label = rename.getStringValue();
+				PFLAP.PApplet.app.history().buffer(
+						new relabelState(PFLAP.PApplet.app, renameState.abstractID, rename.getStringValue()));
 				rename.setFocus(false).hide();
 				rename.clear();
 				renameState = null;
@@ -119,9 +125,12 @@ public class State {
 		sizeSlider = resizeGUI.addSlider("Size Slider")
 				.setWidth(100)
 				.setHeight(15)
-				.setValue(stateRadius)
 				.setMin(25)
 				.setMax(150)
+				// The node's own radius, not the default: a node rebuilt from a save file at a
+				// non-default size would otherwise hand the slider 50 and jump on first touch.
+				// Range before value, so a saved radius above the default 0..100 is not clamped.
+				.setValue(radius)
 				.setSliderMode(Slider.FLEXIBLE)
 				.hide()
 				;
@@ -158,6 +167,7 @@ public class State {
 						rename.show();
 						break;
 					case 4 : // Resize
+						radiusBeforeResize = radius;
 						sizeSlider.bringToFront();
 						resizeGUI.show();
 						sizeSlider.show();
@@ -199,8 +209,8 @@ public class State {
 						public void controlEvent(CallbackEvent input) {
 							if (input.getAction() == 100) {
 								if (moorePushInput.getStringValue().length() > 0) {
-									model().setStateOutput(abstractID,
-											Functions.testForLambda(moorePushInput.getStringValue()));
+									PFLAP.PApplet.app.history().buffer(new setStateOutput(PFLAP.PApplet.app, abstractID,
+											Functions.testForLambda(moorePushInput.getStringValue())));
 									PFLAP.allowGUIInterraction = true;
 									moorePushInput.setFocus(false).hide();
 								} else {
@@ -276,6 +286,12 @@ public class State {
 
 	public void deselect() {
 		hideUI();
+		// Dismissing the slider ends the resize gesture, so record the net change now rather than
+		// once per value the drag passed through.
+		if (sizeSlider.isVisible() && radius != radiusBeforeResize) {
+			PFLAP.PApplet.app.history().buffer(new resizeState(abstractID, radiusBeforeResize, radius));
+			radiusBeforeResize = radius;
+		}
 		resizeGUI.hide();
 		selected = false;
 		selectedPosition = null;
@@ -297,6 +313,20 @@ public class State {
 
 	public PVector getSelectedPosition() {
 		return selectedPosition;
+	}
+
+	public void setLabel(String label) {
+		this.label = label;
+	}
+
+	public void setRadius(int radius) {
+		this.radius = radius;
+		radiusBeforeResize = radius;
+		// Silently, or the slider's own listener would set the radius we just set and rebuild again.
+		sizeSlider.setBroadcast(false);
+		sizeSlider.setValue(radius);
+		sizeSlider.setBroadcast(true);
+		PFLAP.PApplet.view.rebuild();
 	}
 
 	public String getLabel() {

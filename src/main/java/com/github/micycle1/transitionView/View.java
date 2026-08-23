@@ -281,7 +281,10 @@ public final class View implements ModelListener {
 	}
 
 	/**
-	 * Builds graphical nodes for a loaded layout. The model must already hold the matching states.
+	 * Builds graphical nodes for a loaded layout. Called <i>before</i> the model is repopulated:
+	 * restoring the model fires listener events that rebuild the arrows, and {@code rebuild}
+	 * requires a node for every model state. {@code SaveFile.validate} has already checked that the
+	 * two sides name the same states.
 	 */
 	public void applyLayout(ViewLayout layout) {
 		layout.nodes().forEach((id, n) -> {

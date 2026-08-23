@@ -183,6 +183,50 @@ class StepSessionTest {
 	}
 
 	@Test
+	@DisplayName("stepping back from the verdict and forward again returns to it, without re-announcing it")
+	void theVerdictSurvivesARoundTrip() {
+		session.begin("ab");
+		session.forward();
+		session.forward();
+		session.forward();
+		assertTrue(session.isAtVerdict());
+		assertTrue(session.isAccepted());
+		assertTrue(session.justTerminated());
+
+		session.backward();
+		assertFalse(session.isAtVerdict());
+
+		session.forward();
+		// The verdict is remembered, not recomputed: the last forward step lands back on it in one
+		// move, and the notification is not raised a second time.
+		assertTrue(session.isAtVerdict());
+		assertTrue(session.isAccepted());
+		assertFalse(session.justTerminated());
+	}
+
+	@Test
+	@DisplayName("rewinding all the way to the start and walking forward again reaches the same verdict")
+	void aFullRoundTripReachesTheSameVerdict() {
+		session.begin("ab");
+		session.forward();
+		session.forward();
+		session.forward();
+
+		session.backward();
+		session.backward();
+		session.backward();
+		assertEquals(0, session.getLiveState());
+		assertEquals("ab", session.getRemainingInput());
+		assertFalse(session.isAtVerdict());
+
+		session.forward();
+		session.forward();
+		session.forward();
+		assertTrue(session.isAtVerdict());
+		assertTrue(session.isAccepted());
+	}
+
+	@Test
 	void theSessionCarriesTheStackForAPushdownAutomaton() {
 		ModelFixture g = ModelFixture.of(MachineType.DPA);
 		int q0 = g.state(), q1 = g.state();

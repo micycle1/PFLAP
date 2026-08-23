@@ -3,6 +3,7 @@ package com.github.micycle1.automaton;
 import static com.github.micycle1.automaton.Symbols.LAMBDA;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.ArrayList;
@@ -305,6 +306,64 @@ class AutomatonModelTest {
 			model.addTransition(batch);
 
 			assertEquals(List.of("transitions"), events);
+		}
+	}
+
+	@Nested
+	@DisplayName("references to states that do not exist")
+	class Validation {
+
+		@Test
+		@DisplayName("a transition cannot invent its endpoints")
+		void aTransitionMustJoinExistingStates() {
+			int q0 = f.state();
+
+			// Guava's addEdge would otherwise add state 99 to the graph, leaving a state that the
+			// view never drew a node for.
+			assertThrows(IllegalArgumentException.class,
+					() -> model.addTransition(new Transition(q0, 99, 'a', LAMBDA, "")));
+			assertThrows(IllegalArgumentException.class,
+					() -> model.addTransition(new Transition(99, q0, 'a', LAMBDA, "")));
+			assertEquals(java.util.Set.of(q0), model.getStates());
+		}
+
+		@Test
+		void aBulkAddRejectsAnUnknownEndpointToo() {
+			int q0 = f.state();
+			assertThrows(IllegalArgumentException.class,
+					() -> model.addTransition(List.of(new Transition(q0, 99, 'a', LAMBDA, ""))));
+		}
+
+		@Test
+		void theInitialStateMustExist() {
+			assertThrows(IllegalArgumentException.class, () -> model.setInitialState(99));
+		}
+
+		@Test
+		@DisplayName("-1 means no initial state, and is always allowed")
+		void minusOneClearsTheInitialState() {
+			int q0 = f.state();
+			model.setInitialState(q0);
+			model.setInitialState(-1);
+			assertEquals(-1, model.getInitialState());
+		}
+
+		@Test
+		@DisplayName("deleting a state and undoing it restores the transitions that referred to it")
+		void restoringAStateBeforeItsTransitionsIsAccepted() {
+			int q0 = f.state(), q1 = f.state();
+			Transition t = new Transition(q0, q1, 'a', LAMBDA, "");
+			model.addTransition(t);
+			model.setInitialState(q0);
+
+			model.deleteState(q0);
+			assertEquals(-1, model.getInitialState());
+
+			// The order the deleteStates command undoes in: states, then edges, then metadata.
+			model.addState(q0);
+			model.addTransition(List.of(t));
+			model.setInitialState(q0);
+			assertEquals(1, model.nTransitions());
 		}
 	}
 }

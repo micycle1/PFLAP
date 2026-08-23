@@ -114,9 +114,9 @@ public final class ApplicationController implements AppContext {
 		PFLAP.p.noLoop();
 		try (ObjectInputStream in = new ObjectInputStream(new FileInputStream(path))) {
 			SaveFile file = (SaveFile) in.readObject();
-			if (file.formatVersion() != SaveFile.CURRENT_VERSION) {
-				throw new InvalidClassException("save format version " + file.formatVersion());
-			}
+			// Before reset(), which is destructive: a file that fails this leaves the user's
+			// current machine exactly as it was.
+			file.validate();
 			ModelSnapshot snapshot = file.model();
 			ViewLayout layout = file.layout();
 
@@ -129,7 +129,8 @@ public final class ApplicationController implements AppContext {
 			dpaOptionsPanel.syncFromModel();
 		} catch (InvalidClassException | ClassCastException e) {
 			Notification.addNotification("Loading Failed",
-					"Could not load the machine file. (You are attempting to load a save from a different version of PFLAP).");
+					"Could not load the machine file: it is damaged, or was saved by a different version of PFLAP.");
+			System.err.println(e.getMessage());
 		} catch (IOException | ClassNotFoundException e) {
 			Notification.addNotification("Loading Failed", "Could not load the machine file (IO Error).");
 		} finally {

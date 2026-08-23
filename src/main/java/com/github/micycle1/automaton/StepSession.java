@@ -16,6 +16,15 @@ public final class StepSession {
 	private final AutomatonModel model;
 
 	private boolean live = false;
+	/**
+	 * Whether the verdict is <i>known</i> -- not whether we are standing on it; that is
+	 * {@link #isAtVerdict()}, which also requires being at the end of the walk.
+	 * <p>
+	 * Deliberately not cleared by {@link #backward()}. Rewinding and replaying walks the recorded
+	 * states rather than re-running the machine, so the final forward step never re-derives the
+	 * verdict; forgetting it here would cost the user an extra step to get back to the end of a
+	 * walk they had already completed.
+	 */
 	private boolean completed = false;
 	private boolean accepted = false;
 	private String initialInput;

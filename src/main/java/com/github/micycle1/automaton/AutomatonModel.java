@@ -134,15 +134,32 @@ public final class AutomatonModel {
 	}
 
 	public void addTransition(Transition t) {
-		transitionGraph.addEdge(t.getTail(), t.getHead(), t);
+		addEdge(t);
 		fireTransitionsChanged();
 	}
 
 	public void addTransition(Collection<Transition> transitions) {
 		for (Transition t : transitions) {
-			transitionGraph.addEdge(t.getTail(), t.getHead(), t);
+			addEdge(t);
 		}
 		fireTransitionsChanged();
+	}
+
+	/**
+	 * Guava's {@code addEdge} silently creates any endpoint it does not already know, which would
+	 * leave a state in the graph that nothing ever drew. Refuse instead: an undo that restores
+	 * transitions must restore their states first.
+	 */
+	private void addEdge(Transition t) {
+		requireState(t.getTail());
+		requireState(t.getHead());
+		transitionGraph.addEdge(t.getTail(), t.getHead(), t);
+	}
+
+	private void requireState(int id) {
+		if (!transitionGraph.nodes().contains(id)) {
+			throw new IllegalArgumentException("Unknown state: " + id);
+		}
 	}
 
 	public void deleteTransition(Transition t) {
@@ -240,7 +257,13 @@ public final class AutomatonModel {
 		return initialState;
 	}
 
+	/**
+	 * @param n the state to start from, or -1 for none
+	 */
 	public void setInitialState(int n) {
+		if (n != -1) {
+			requireState(n);
+		}
 		initialState = n;
 	}
 
