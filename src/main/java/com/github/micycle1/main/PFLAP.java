@@ -28,9 +28,9 @@ import com.github.micycle1.automaton.machines.Mealy;
 import com.github.micycle1.automaton.machines.Moore;
 
 import com.github.micycle1.automaton.AutomatonModel;
+import com.github.micycle1.automaton.MachineType;
 
 import com.github.micycle1.p5.AbstractArrow;
-import com.github.micycle1.p5.DpaOptionsPanel;
 import com.github.micycle1.p5.Notification;
 import com.github.micycle1.p5.SelectionBox;
 import com.github.micycle1.p5.State;
@@ -57,11 +57,8 @@ public final class PFLAP {
 	public static ControlP5 cp5;
 	public static ControlFont cp5Font;
 
-	public static enum modes {
-		DFA, DPA, MEALY, MOORE;
-	}
 
-	public static modes mode;
+	public static MachineType mode;
 
 	public static Color stateColour = Color.rgb(255, 220, 0), stateSelectedColour = Color.rgb(0, 35, 255),
 			transitionColour = Color.rgb(0, 0, 0), bgColour = Color.rgb(255, 255, 255);
@@ -70,7 +67,7 @@ public final class PFLAP {
 		PApplet.init();
 	}
 
-	public static void reset(modes m) { // mode change
+	public static void reset(MachineType m) { // mode change
 		mode = m;
 		PApplet.reset = true;
 	}
@@ -97,8 +94,11 @@ public final class PFLAP {
 		private static int zoomPanLastTime = -128;
 		private double zoomPanScalep;
 
+		/**
+		 * The composition root. One static, replacing the tangle of them this class used to hold.
+		 */
+		public static ApplicationController app;
 		public static View view;
-		private static DpaOptionsPanel dpaOptionsPanel;
 
 		public static Controller controller;
 
@@ -172,11 +172,9 @@ public final class PFLAP {
 			cursor(ARROW);
 			cp5 = new ControlP5(p);
 			cp5.setFont(PFLAP.cp5Font);
-			mode = modes.DFA;
-			view = new View(this);
-			AutomatonModel.addListener(view);
-			dpaOptionsPanel = new DpaOptionsPanel();
-			dpaOptionsPanel.hide();
+			mode = MachineType.DFA;
+			app = new ApplicationController(this, mode);
+			view = app.view();
 			historyList = new HistoryList();
 
 			zoomPanScalep = zoomPan.getZoomScale();
@@ -202,7 +200,7 @@ public final class PFLAP {
 		public void draw() {
 			background(Functions.colorToRGB(bgColour));
 
-			HistoryHandler.executeBufferedCommands();
+			app.history().executeBufferedCommands();
 			Step.draw();
 			Notification.run();
 
@@ -259,32 +257,13 @@ public final class PFLAP {
 		}
 
 		public static void reset() {
-			view.reset();
 			Step.endStep();
-			HistoryHandler.reset();
 			mouseOverState = null;
 			arrowTailState = null;
 			arrowHeadState = null;
 			dragState = null;
 			drawingArrow = false;
-			dpaOptionsPanel.hide();
-			switch (mode) {
-				case DFA :
-					AutomatonModel.reset(new DFA());
-					break;
-				case DPA :
-					AutomatonModel.reset(new DPA());
-					dpaOptionsPanel.show();
-					break;
-				case MEALY :
-					AutomatonModel.reset(new Mealy());
-					break;
-				case MOORE :
-					AutomatonModel.reset(new Moore());
-					break;
-				default :
-					break;
-			}
+			app.reset(mode);
 			historyList.update();
 			reset = false;
 		}
@@ -297,9 +276,9 @@ public final class PFLAP {
 		public void deleteSelection() {
 			if (!view.getSelectedStates().isEmpty()) {
 				if (view.getSelectedStates().size() == 1) {
-					HistoryHandler.buffer(new deleteState(view.getSelectedStates().iterator().next()));
+					app.history().buffer(new deleteState(app, view.getSelectedStates().iterator().next()));
 				} else {
-					HistoryHandler.buffer(new Batch(Batch.createDeleteBatch(view.getSelectedStates())));
+					app.history().buffer(new Batch(Batch.createDeleteBatch(app, view.getSelectedStates())));
 				}
 			}
 		}
@@ -381,7 +360,7 @@ public final class PFLAP {
 					}
 					break;
 				case CENTER :
-					multiMoveCache = Batch.createMoveBatch(view.getSelectedStates());
+					multiMoveCache = Batch.createMoveBatch(app, view.getSelectedStates());
 					break;
 				default :
 					break;
@@ -403,7 +382,7 @@ public final class PFLAP {
 						if (newState) {
 							newState = false;
 						} else { // drag existing state
-							HistoryHandler.buffer(new moveState(dragState, mouseClickXY));
+							app.history().buffer(new moveState(app, view.getIDByState(dragState), mouseClickXY));
 						}
 						view.deselectAllStates();
 						dragState = null;
@@ -440,8 +419,8 @@ public final class PFLAP {
 					break;
 				case CENTER :
 					if (!multiMoveCache.isEmpty() && !mouseClickXY.equals(mouseReleasedXY)) {
-						multiMoveCache.forEach(c -> ((moveState) c).updatePos());
-						HistoryHandler.buffer(new Batch(multiMoveCache));
+						multiMoveCache.forEach(c -> ((moveState) c).updatePos(app));
+						app.history().buffer(new Batch(multiMoveCache));
 					}
 					break;
 				default :

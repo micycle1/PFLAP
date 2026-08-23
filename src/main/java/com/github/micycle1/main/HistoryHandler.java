@@ -13,38 +13,43 @@ import java.util.ArrayList;
 import java.util.LinkedList;
 import java.util.Queue;
 
+import com.github.micycle1.automaton.MachineType;
 import com.github.micycle1.commands.Command;
 import com.github.micycle1.commands.setColorBackground;
 import com.github.micycle1.commands.setColorState;
 import com.github.micycle1.commands.setColorStateSelected;
 import com.github.micycle1.commands.setColorTransition;
 import com.github.micycle1.main.PFLAP.PApplet;
-import com.github.micycle1.main.PFLAP.modes;
-import com.github.micycle1.automaton.AutomatonModel;
 import com.github.micycle1.p5.Notification;
 
+/**
+ * Undo/redo. Commands are buffered by the UI and executed from the sketch's draw loop, against the
+ * {@link AppContext} this handler was built with.
+ */
 public final class HistoryHandler {
 
-	private static int historyStateIndex = -1;
-	private static final ArrayList<Command> history = new ArrayList<>();
-	private static final Queue<Command> pendingExecute = new LinkedList<>();
+	private final AppContext context;
 
-	private HistoryHandler() {
-		throw new AssertionError();
+	private int historyStateIndex = -1;
+	private final ArrayList<Command> history = new ArrayList<>();
+	private final Queue<Command> pendingExecute = new LinkedList<>();
+
+	public HistoryHandler(AppContext context) {
+		this.context = context;
 	}
 
-	public static void reset() {
+	public void reset() {
 		history.clear();
 		pendingExecute.clear();
 		historyStateIndex = -1;
 		// PApplet.historyList.update(); todo
 	}
 
-	public static void buffer(Command c) {
+	public void buffer(Command c) {
 		pendingExecute.add(c);
 	}
 
-	protected static void executeBufferedCommands() {
+	protected void executeBufferedCommands() {
 		if (!(pendingExecute.isEmpty())) {
 			PApplet.controller.setUndoEnable(true);
 			if (historyStateIndex != history.size() - 1) {
@@ -55,7 +60,7 @@ public final class HistoryHandler {
 			}
 
 			while (!(pendingExecute.isEmpty())) {
-				pendingExecute.peek().execute();
+				pendingExecute.peek().execute(context);
 				history.add(pendingExecute.poll());
 				historyStateIndex += 1;
 			}
@@ -63,9 +68,9 @@ public final class HistoryHandler {
 		}
 	}
 
-	public static void undo() {
+	public void undo() {
 		if (historyStateIndex > -1) { // can undo first command
-			history.get(historyStateIndex).undo();
+			history.get(historyStateIndex).undo(context);
 			historyStateIndex -= 1;
 			PApplet.controller.setRedoEnable(true);
 		} else {
@@ -73,17 +78,17 @@ public final class HistoryHandler {
 		}
 	}
 
-	public static void redo() {
+	public void redo() {
 		if (historyStateIndex <= history.size() - 2) { // if not at end of history
 			historyStateIndex += 1;
-			history.get(historyStateIndex).execute();
+			history.get(historyStateIndex).execute(context);
 			PApplet.controller.setUndoEnable(true);
 		} else {
 			PApplet.controller.setRedoEnable(false);
 		}
 	}
 
-	protected static void movetoIndex(int index) {
+	protected void movetoIndex(int index) {
 		if (index > history.size() + 1 || index < -1) {
 			return;
 		}
@@ -101,15 +106,15 @@ public final class HistoryHandler {
 		}
 	}
 
-	public static int getHistoryStateIndex() {
+	public int getHistoryStateIndex() {
 		return historyStateIndex;
 	}
 
-	protected static ArrayList<Command> export() {
+	protected ArrayList<Command> export() {
 		return history;
 	}
 
-	public static void saveHistory(String path) {
+	public void saveHistory(String path) {
 		try {
 			ObjectOutputStream out = new ObjectOutputStream(new FileOutputStream(path));
 			ArrayList<Command> liveHistory = new ArrayList<>();
@@ -131,19 +136,19 @@ public final class HistoryHandler {
 	}
 
 	@SuppressWarnings("unchecked")
-	public static void loadHistory(String path) {
+	public void loadHistory(String path) {
 		try {
 			p.noLoop();
 			ObjectInputStream in = new ObjectInputStream(new FileInputStream(path));
 			Object[] data = (Object[]) in.readObject();
-			PFLAP.mode = (modes) data[2];
+			PFLAP.mode = (MachineType) data[2];
 			PApplet.reset();
 			PApplet.view.load(data[1]); // p5 states
 			history.addAll((ArrayList<Command>) data[0]);
-			history.forEach(c -> c.execute());
+			history.forEach(c -> c.execute(context));
 			historyStateIndex = history.size() - 1;
 			// PApplet.historyList.update(); todo
-			AutomatonModel.setnextStateID(AutomatonModel.nStates());
+			context.model().setnextStateID(context.model().nStates());
 			in.close();
 		} catch (InvalidClassException e) {
 			Notification.addNotification("Loading Failed",

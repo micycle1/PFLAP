@@ -1,38 +1,42 @@
 package com.github.micycle1.commands;
 
-import com.github.micycle1.main.PFLAP;
-import com.github.micycle1.p5.State;
+import com.github.micycle1.main.AppContext;
+
 import processing.core.PVector;
 
+/**
+ * A pure-view command: it moves the graphical node, leaving the automaton untouched. The node is
+ * referred to by model ID and resolved through the view, so the command holds no graphical object.
+ */
 public final class moveState implements Command {
-	
+
+	private final int id;
 	private final PVector oldPos;
 	private PVector newPos;
-	private final State s;
-	
-	public moveState(State s, PVector oldPosition) {
-		this.s = s;
+
+	public moveState(AppContext ctx, int id, PVector oldPosition) {
+		this.id = id;
 		oldPos = oldPosition;
-		newPos = s.getPosition();
+		newPos = ctx.view().getStateByID(id).getPosition();
 	}
-	
-	public void updatePos() {
-		newPos = s.getPosition();
-	}
-	
-	@Override
-	public void execute() {
-		PFLAP.PApplet.view.moveState(s, newPos);
+
+	public void updatePos(AppContext ctx) {
+		newPos = ctx.view().getStateByID(id).getPosition();
 	}
 
 	@Override
-	public void undo() {
-		PFLAP.PApplet.view.moveState(s, oldPos);
+	public void execute(AppContext ctx) {
+		ctx.view().moveState(ctx.view().getStateByID(id), newPos);
+	}
+
+	@Override
+	public void undo(AppContext ctx) {
+		ctx.view().moveState(ctx.view().getStateByID(id), oldPos);
 	}
 
 	@Override
 	public String description() {
-		return "Move State " + s.getLabel() + " to " + newPos.toString();
+		return "Move State " + id + " to " + newPos.toString();
 	}
 
 }

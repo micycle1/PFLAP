@@ -17,20 +17,23 @@ public final class Mealy implements Machine {
 	private String output = "", stepInput;
 	private Integer stepState, stepIndex;
 
-	public Mealy() {
+	private final AutomatonModel model;
+
+	public Mealy(AutomatonModel model) {
+		this.model = model;
 	}
 
 	@Override
 	public RunResult run(String input) {
 
-		int s = AutomatonModel.getInitialState();
+		int s = model.getInitialState();
 		char symbol;
 		output = "";
 
 		while (!(input.isEmpty())) {
 			symbol = input.charAt(0);
 			boolean ok = false;
-			for (Transition t : AutomatonModel.transitionGraph.outEdges(s)) {
+			for (Transition t : model.outEdges(s)) {
 				if (t.getSymbol() == symbol) {
 					output += t.getStackPush();
 					input = input.substring(1);
@@ -50,7 +53,7 @@ public final class Mealy implements Machine {
 
 	@Override
 	public StepResult beginStep(String input) {
-		stepState = AutomatonModel.getInitialState();
+		stepState = model.getInitialState();
 		stepInput = input;
 		output = "";
 		stepIndex = 0;
@@ -65,7 +68,7 @@ public final class Mealy implements Machine {
 			char symbol = stepInput.charAt(stepIndex);
 
 			boolean ok = false;
-			for (Transition t : AutomatonModel.transitionGraph.outEdges(prevState)) {
+			for (Transition t : model.outEdges(prevState)) {
 				if (t.getSymbol() == symbol) {
 					output += t.getStackPush();
 					stepState = t.head;
@@ -89,7 +92,7 @@ public final class Mealy implements Machine {
 	@Override
 	public StepResult stepBackward(Integer s) {
 		stepIndex--;
-		for (Transition t : AutomatonModel.transitionGraph.edgesConnecting(s, stepState)) {
+		for (Transition t : model.edgesConnecting(s, stepState)) {
 			if (t.getSymbol() == stepInput.charAt(stepIndex) && t.getTail().equals(s)) {
 				output = output.substring(0, output.length() - t.getStackPush().length());
 				break;

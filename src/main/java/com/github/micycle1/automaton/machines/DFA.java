@@ -17,19 +17,22 @@ public class DFA implements Machine {
 	private String stepInput;
 	private int stepIndex; // index to slice stepinput
 
-	public DFA() {
+	private final AutomatonModel model;
+
+	public DFA(AutomatonModel model) {
+		this.model = model;
 	}
 
 	@Override
 	public RunResult run(String input) { // todo lambda
 
-		int s = AutomatonModel.getInitialState();
+		int s = model.getInitialState();
 		char symbol;
 
 		while (!(input.isEmpty())) {
 			symbol = input.charAt(0);
 			boolean ok = false;
-			for (Transition t : AutomatonModel.transitionGraph.outEdges(s)) {
+			for (Transition t : model.outEdges(s)) {
 				if (t.getSymbol() == symbol) {
 					input = input.substring(1);
 					s = t.head;
@@ -41,7 +44,7 @@ public class DFA implements Machine {
 				return RunResult.of(Outcome.FAIL);
 			}
 		}
-		if (AutomatonModel.acceptingStates.contains(s)) {
+		if (model.isAccepting(s)) {
 			return RunResult.of(Outcome.SUCCESS);
 		} else {
 			return RunResult.of(Outcome.NOTACCEPTING);
@@ -50,7 +53,7 @@ public class DFA implements Machine {
 
 	@Override
 	public StepResult beginStep(String input) {
-		stepState = AutomatonModel.getInitialState();
+		stepState = model.getInitialState();
 		stepInput = input;
 		stepIndex = 0;
 		return StepResult.running(stepState);
@@ -64,7 +67,7 @@ public class DFA implements Machine {
 			char symbol = stepInput.charAt(stepIndex);
 
 			boolean ok = false;
-			for (Transition t : AutomatonModel.transitionGraph.outEdges(prevState)) {
+			for (Transition t : model.outEdges(prevState)) {
 				if (t.getSymbol() == symbol) {
 					stepState = t.head;
 					ok = true;
@@ -78,7 +81,7 @@ public class DFA implements Machine {
 			return StepResult.running(stepState);
 
 		} else {
-			StepResult r = StepResult.terminated(prevState, AutomatonModel.isAccepting(stepState));
+			StepResult r = StepResult.terminated(prevState, model.isAccepting(stepState));
 			stepState = prevState;
 			return r;
 		}

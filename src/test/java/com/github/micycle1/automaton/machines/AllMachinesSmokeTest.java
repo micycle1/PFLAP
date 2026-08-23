@@ -1,24 +1,20 @@
 package com.github.micycle1.automaton.machines;
 
-import static com.github.micycle1.automaton.ModelFixture.accepting;
-import static com.github.micycle1.automaton.ModelFixture.dpaOptions;
-import static com.github.micycle1.automaton.ModelFixture.initial;
-import static com.github.micycle1.automaton.ModelFixture.output;
-import static com.github.micycle1.automaton.ModelFixture.state;
-import static com.github.micycle1.automaton.ModelFixture.transition;
-import static com.github.micycle1.automaton.ModelFixture.with;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.util.function.Supplier;
+import java.util.stream.Stream;
 
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.EnumSource;
 
 import com.github.micycle1.automaton.Machine;
+import com.github.micycle1.automaton.MachineType;
+import com.github.micycle1.automaton.ModelFixture;
 import com.github.micycle1.automaton.StepResult;
+import com.github.micycle1.automaton.Symbols;
 
 /**
  * Proves every machine type can be constructed, configured and stepped with no GUI present -- the
@@ -27,43 +23,36 @@ import com.github.micycle1.automaton.StepResult;
  */
 class AllMachinesSmokeTest {
 
-	private static java.util.stream.Stream<org.junit.jupiter.params.provider.Arguments> machines() {
-		return java.util.stream.Stream.of(
-				org.junit.jupiter.params.provider.Arguments.of("DFA", (Supplier<Machine>) DFA::new),
-				org.junit.jupiter.params.provider.Arguments.of("DPA", (Supplier<Machine>) DPA::new),
-				org.junit.jupiter.params.provider.Arguments.of("Mealy", (Supplier<Machine>) Mealy::new),
-				org.junit.jupiter.params.provider.Arguments.of("Moore", (Supplier<Machine>) Moore::new));
-	}
-
 	/**
 	 * q0 -a-> q1 -b-> q2(accepting), with the payloads each machine type needs.
 	 */
-	private static void buildAcceptsAb() {
-		int q0 = state(), q1 = state(), q2 = state();
-		initial(q0);
-		accepting(q2);
-		output(q0, "x");
-		output(q1, "y");
-		output(q2, "z");
-		// A lambda pop matches any stack top, so the same machine works for the DPA.
-		transition(q0, q1, 'a', com.github.micycle1.automaton.Symbols.LAMBDA, "A");
-		transition(q1, q2, 'b', com.github.micycle1.automaton.Symbols.LAMBDA, "B");
-		dpaOptions(false, true, 'Z');
+	private static ModelFixture acceptsAb(MachineType type) {
+		ModelFixture f = ModelFixture.of(type);
+		int q0 = f.state(), q1 = f.state(), q2 = f.state();
+		f.initial(q0);
+		f.accepting(q2);
+		f.output(q0, "x");
+		f.output(q1, "y");
+		f.output(q2, "z");
+		// A lambda pop matches any stack top, so the same automaton works for the DPA.
+		f.transition(q0, q1, 'a', Symbols.LAMBDA, "A");
+		f.transition(q1, q2, 'b', Symbols.LAMBDA, "B");
+		f.dpaOptions(false, true, 'Z');
+		return f;
 	}
 
 	/**
 	 * DPA is absent deliberately: its run() never seeds the stack and throws. That bug is pinned by
 	 * DPATest.fastRunThrowsBecauseTheStackWasNeverSeeded and is out of scope for this refactor.
 	 */
-	private static java.util.stream.Stream<org.junit.jupiter.params.provider.Arguments> fastRunnableMachines() {
-		return machines().filter(a -> !"DPA".equals(a.get()[0]));
+	private static Stream<MachineType> fastRunnableMachines() {
+		return Stream.of(MachineType.DFA, MachineType.MEALY, MachineType.MOORE);
 	}
 
 	@ParameterizedTest(name = "{0}")
-	@MethodSource("fastRunnableMachines")
-	void runsToCompletionHeadlessly(String name, Supplier<Machine> factory) {
-		Machine machine = with(factory.get());
-		buildAcceptsAb();
+	@org.junit.jupiter.params.provider.MethodSource("fastRunnableMachines")
+	void runsToCompletionHeadlessly(MachineType type) {
+		Machine machine = acceptsAb(type).machine();
 
 		// Every type reaches a verdict without throwing. What the verdict means differs by type,
 		// so only its presence is asserted here.
@@ -71,10 +60,9 @@ class AllMachinesSmokeTest {
 	}
 
 	@ParameterizedTest(name = "{0}")
-	@MethodSource("machines")
-	void stepsThroughTheWholeInputAndTerminates(String name, Supplier<Machine> factory) {
-		Machine machine = with(factory.get());
-		buildAcceptsAb();
+	@EnumSource(MachineType.class)
+	void stepsThroughTheWholeInputAndTerminates(MachineType type) {
+		Machine machine = acceptsAb(type).machine();
 
 		StepResult start = machine.beginStep("ab");
 		assertEquals(0, start.state());
@@ -90,10 +78,9 @@ class AllMachinesSmokeTest {
 	}
 
 	@ParameterizedTest(name = "{0}")
-	@MethodSource("machines")
-	void steppingBackwardThenForwardReturnsToTheSameState(String name, Supplier<Machine> factory) {
-		Machine machine = with(factory.get());
-		buildAcceptsAb();
+	@EnumSource(MachineType.class)
+	void steppingBackwardThenForwardReturnsToTheSameState(MachineType type) {
+		Machine machine = acceptsAb(type).machine();
 
 		machine.beginStep("ab");
 		machine.stepForward();
@@ -104,10 +91,9 @@ class AllMachinesSmokeTest {
 	}
 
 	@ParameterizedTest(name = "{0}")
-	@MethodSource("machines")
-	void steppingTerminatesWhenNoTransitionMatches(String name, Supplier<Machine> factory) {
-		Machine machine = with(factory.get());
-		buildAcceptsAb();
+	@EnumSource(MachineType.class)
+	void steppingTerminatesWhenNoTransitionMatches(MachineType type) {
+		Machine machine = acceptsAb(type).machine();
 
 		machine.beginStep("az");
 		machine.stepForward();
@@ -115,5 +101,16 @@ class AllMachinesSmokeTest {
 		StepResult stuck = machine.stepForward();
 		assertTrue(stuck.terminated());
 		assertFalse(stuck.accepted());
+	}
+
+	@ParameterizedTest(name = "{0}")
+	@EnumSource(MachineType.class)
+	void eachMachineRunsAgainstItsOwnModel(MachineType type) {
+		ModelFixture a = acceptsAb(type);
+		ModelFixture b = ModelFixture.of(type);
+
+		// Two automata of the same type coexist -- impossible while the model was a static singleton.
+		assertEquals(3, a.model().nStates());
+		assertEquals(0, b.model().nStates());
 	}
 }

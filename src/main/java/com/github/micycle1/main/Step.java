@@ -86,12 +86,12 @@ public class Step {
 		closeStep.show();
 		help.show();
 		live = true;
-		liveState = AutomatonModel.getInitialState();
+		liveState = PFLAP.PApplet.app.model().getInitialState();
 		initialInput = input;
 		remainingInput = initialInput;
 		stack = "";
 		output = "";
-		applyStepResult(AutomatonModel.beginStep(input));
+		applyStepResult(PFLAP.PApplet.app.model().beginStep(input));
 		PFLAP.allowGUIInterraction = false;
 
 		visited = new ArrayList<>();
@@ -132,7 +132,7 @@ public class Step {
 	protected static void stepForward() {
 		if (live) {
 			if (!(completed && visitedIndex == visited.size() - 1)) {
-				StepResult r = AutomatonModel.stepForward();
+				StepResult r = PFLAP.PApplet.app.model().stepForward();
 				applyStepResult(r);
 				liveState = r.state();
 			}
@@ -158,7 +158,7 @@ public class Step {
 				visitedIndex--;
 				remainingInput = initialInput.substring(visitedIndex);
 				liveState = visited.get(visitedIndex);
-				applyStepResult(AutomatonModel.stepBackward(liveState));
+				applyStepResult(PFLAP.PApplet.app.model().stepBackward(liveState));
 			}
 		}
 	}

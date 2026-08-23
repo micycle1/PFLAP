@@ -19,26 +19,29 @@ public final class Moore implements Machine {
 	private Integer stepIndex, stepState;
 	private String output, stepInput;
 
-	public Moore() {
+	private final AutomatonModel model;
+
+	public Moore(AutomatonModel model) {
+		this.model = model;
 	}
 
 	@Override
 	public RunResult run(String input) {
 
-		int s = AutomatonModel.getInitialState();
+		int s = model.getInitialState();
 		char symbol;
 		output = "";
 
 		while (!(input.isEmpty())) {
 			symbol = input.charAt(0);
 			boolean ok = false;
-			for (Transition t : AutomatonModel.transitionGraph.outEdges(s)) {
+			for (Transition t : model.outEdges(s)) {
 				if (t.getSymbol() == symbol) {
 					input = input.substring(1);
 					s = t.head;
 					// BUG (preserved): run() appends the DESTINATION state's output symbol, while
 					// stepForward() appends the SOURCE state's. The two paths disagree.
-					output += AutomatonModel.getStateOutput(s);
+					output += model.getStateOutput(s);
 					ok = true;
 					break;
 				}
@@ -52,7 +55,7 @@ public final class Moore implements Machine {
 
 	@Override
 	public StepResult beginStep(String input) {
-		stepState = AutomatonModel.getInitialState();
+		stepState = model.getInitialState();
 		stepInput = input;
 		output = "";
 		stepIndex = 0;
@@ -67,11 +70,11 @@ public final class Moore implements Machine {
 			char symbol = stepInput.charAt(stepIndex);
 
 			boolean ok = false;
-			for (Transition t : AutomatonModel.transitionGraph.outEdges(prevState)) {
+			for (Transition t : model.outEdges(prevState)) {
 				if (t.getSymbol() == symbol) {
 					stepState = t.head;
 					// BUG (preserved): the SOURCE state's output symbol -- see run().
-					output += AutomatonModel.getStateOutput(prevState);
+					output += model.getStateOutput(prevState);
 					ok = true;
 					break;
 				}
@@ -92,7 +95,7 @@ public final class Moore implements Machine {
 	@Override
 	public StepResult stepBackward(Integer s) {
 		stepIndex--;
-		output = output.substring(0, output.length() - AutomatonModel.getStateOutput(s).length());
+		output = output.substring(0, output.length() - model.getStateOutput(s).length());
 		stepState = s;
 		return StepResult.running(stepState).withOutput(output);
 	}

@@ -40,6 +40,7 @@ import com.github.micycle1.commands.setColorState;
 import com.github.micycle1.commands.setColorStateSelected;
 import com.github.micycle1.commands.setColorTransition;
 import com.github.micycle1.automaton.AutomatonModel;
+import com.github.micycle1.automaton.MachineType;
 import com.github.micycle1.automaton.RunResult;
 import com.github.micycle1.p5.Notification;
 import processing.javafx.Access;
@@ -88,16 +89,16 @@ public class Controller implements Initializable {
 		colourPicker_background.setValue(PFLAP.bgColour);
 
 		colourPicker_state.setOnAction((ActionEvent e) -> {
-			HistoryHandler.buffer(new setColorState(colourPicker_state.getValue()));
+			PApplet.app.history().buffer(new setColorState(colourPicker_state.getValue()));
 		});
 		colourPicker_stateSelected.setOnAction((ActionEvent e) -> {
-			HistoryHandler.buffer(new setColorStateSelected(colourPicker_stateSelected.getValue()));
+			PApplet.app.history().buffer(new setColorStateSelected(colourPicker_stateSelected.getValue()));
 		});
 		colourPicker_transition.setOnAction((ActionEvent e) -> {
-			HistoryHandler.buffer(new setColorTransition(colourPicker_transition.getValue()));
+			PApplet.app.history().buffer(new setColorTransition(colourPicker_transition.getValue()));
 		});
 		colourPicker_background.setOnAction((ActionEvent e) -> {
-			HistoryHandler.buffer(new setColorBackground(colourPicker_background.getValue()));
+			PApplet.app.history().buffer(new setColorBackground(colourPicker_background.getValue()));
 		});
 
 		machineMenu.getItems().forEach(m -> m.setOnAction(event -> changeMachine(m)));
@@ -136,7 +137,7 @@ public class Controller implements Initializable {
 		fileChooser.setInitialDirectory(new File(System.getProperty("user.dir")));
 		File f = fileChooser.showOpenDialog(stage);
 		if (f != null) {
-			HistoryHandler.loadHistory(f.getAbsolutePath());
+			PApplet.app.history().loadHistory(f.getAbsolutePath());
 			machineMenu.getItems().forEach(m -> m.setDisable(false));
 			switch (PFLAP.mode) {
 				case DFA :
@@ -165,7 +166,7 @@ public class Controller implements Initializable {
 		fileChooser.setInitialDirectory(new File(System.getProperty("user.dir")));
 		File f = fileChooser.showSaveDialog(stage);
 		if (f != null) {
-			HistoryHandler.saveHistory(f.getAbsolutePath());
+			PApplet.app.history().saveHistory(f.getAbsolutePath());
 		}
 	}
 
@@ -180,16 +181,16 @@ public class Controller implements Initializable {
 
 	@FXML
 	private void undo() {
-		HistoryHandler.undo();
+		PApplet.app.history().undo();
 		redo.setDisable(false);
-		if (HistoryHandler.getHistoryStateIndex() < -1) {
+		if (PApplet.app.history().getHistoryStateIndex() < -1) {
 			undo.setDisable(true);
 		}
 	}
 
 	@FXML
 	private void redo() {
-		HistoryHandler.redo();
+		PApplet.app.history().redo();
 		undo.setDisable(false);
 	}
 
@@ -210,7 +211,7 @@ public class Controller implements Initializable {
 
 	@FXML
 	private void deleteAllStates() {
-		HistoryHandler.buffer(new Batch(Batch.createDeleteBatch(AutomatonModel.getStates())));
+		PApplet.app.history().buffer(new Batch(Batch.createDeleteBatch(PApplet.app, PApplet.app.model().getStates())));
 	}
 
 	@FXML
@@ -255,7 +256,7 @@ public class Controller implements Initializable {
 
 	@FXML
 	private void machineInformation() {
-		String info = "Transitions: " + AutomatonModel.nTransitions() + "\r\n" + "States: " + AutomatonModel.nStates() + "\r\n" + "Type: "
+		String info = "Transitions: " + PApplet.app.model().nTransitions() + "\r\n" + "States: " + PApplet.app.model().nStates() + "\r\n" + "Type: "
 				+ PFLAP.mode;
 		Alert alert = new Alert(AlertType.INFORMATION, info, ButtonType.OK);
 		alert.initOwner(stage);
@@ -281,16 +282,16 @@ public class Controller implements Initializable {
 		i.setDisable(true);
 		switch (i.getId()) {
 			case "machine_DFA" :
-				PFLAP.reset(PFLAP.modes.DFA);
+				PFLAP.reset(MachineType.DFA);
 				break;
 			case "machine_DPA" :
-				PFLAP.reset(PFLAP.modes.DPA);
+				PFLAP.reset(MachineType.DPA);
 				break;
 			case "machine_mealy" :
-				PFLAP.reset(PFLAP.modes.MEALY);
+				PFLAP.reset(MachineType.MEALY);
 				break;
 			case "machine_moore" :
-				PFLAP.reset(PFLAP.modes.MOORE);
+				PFLAP.reset(MachineType.MOORE);
 				break;
 			default :
 				break;
@@ -303,7 +304,7 @@ public class Controller implements Initializable {
 
 	@FXML
 	private void step() {
-		if (AutomatonModel.getInitialState() != -1) {
+		if (PApplet.app.model().getInitialState() != -1) {
 			TextInputDialog dialog = new TextInputDialog("");
 			dialog.setTitle("Step By State Input");
 			dialog.setHeaderText(null);
@@ -334,7 +335,7 @@ public class Controller implements Initializable {
 							return;
 						}
 						if (stackSymbol.get().length() == 1) {
-							AutomatonModel.setDpaOptions(AutomatonModel.getDpaOptions().withInitialStackSymbol(stackSymbol.get().charAt(0))); // todo test for lambda
+							PApplet.app.model().setDpaOptions(PApplet.app.model().getDpaOptions().withInitialStackSymbol(stackSymbol.get().charAt(0))); // todo test for lambda
 							Step.beginStep(result.get());
 						} else {
 							Notification.addNotification("Invalid Stack Symbol",
@@ -371,7 +372,7 @@ public class Controller implements Initializable {
 				break;
 			case COMPLETE :
 				// Transducers (Mealy/Moore) have no accept/reject, only an output tape.
-				if (PFLAP.mode == PFLAP.modes.MEALY || PFLAP.mode == PFLAP.modes.MOORE) {
+				if (PFLAP.mode == MachineType.MEALY || PFLAP.mode == MachineType.MOORE) {
 					Notification.addNotification("Machine Terminated",
 							"The machine terminated with output: " + result.output());
 				}
@@ -383,7 +384,7 @@ public class Controller implements Initializable {
 
 	@FXML
 	private void fastRun() {
-		if (AutomatonModel.getInitialState() != -1) {
+		if (PApplet.app.model().getInitialState() != -1) {
 			TextInputDialog dialog = new TextInputDialog("");
 			dialog.setTitle("Fast-Run Input");
 			dialog.setHeaderText(null);
@@ -404,7 +405,7 @@ public class Controller implements Initializable {
 
 			switch (PFLAP.mode) {
 				case DFA :
-					present(AutomatonModel.run(result.get()));
+					PApplet.app.runMachine(result.get());
 					break;
 				case DPA :
 					// todo
@@ -418,8 +419,8 @@ public class Controller implements Initializable {
 							return;
 						}
 						if (stackSymbol.get().length() == 1) {
-							AutomatonModel.setDpaOptions(AutomatonModel.getDpaOptions().withInitialStackSymbol(stackSymbol.get().charAt(0))); // todo test for lambda
-							present(AutomatonModel.run(result.get()));
+							PApplet.app.model().setDpaOptions(PApplet.app.model().getDpaOptions().withInitialStackSymbol(stackSymbol.get().charAt(0))); // todo test for lambda
+							PApplet.app.runMachine(result.get());
 						} else {
 							Notification.addNotification("Invalid Stack Symbol",
 									"Initial Stack Symbol must be single character.");
@@ -427,10 +428,10 @@ public class Controller implements Initializable {
 					} while (stackSymbol.get().length() != 1); // or set max length to 1?
 					break;
 				case MEALY :
-					present(AutomatonModel.run(result.get()));
+					PApplet.app.runMachine(result.get());
 					break;
 				case MOORE :
-					present(AutomatonModel.run(result.get())); // todo check every state has symbol
+					PApplet.app.runMachine(result.get()); // todo check every state has symbol
 					break;
 				default :
 					break;

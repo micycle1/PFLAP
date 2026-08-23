@@ -26,7 +26,7 @@ import com.github.micycle1.main.Consts;
 import com.github.micycle1.main.Functions;
 import com.github.micycle1.main.HistoryHandler;
 import com.github.micycle1.main.PFLAP;
-import com.github.micycle1.main.PFLAP.modes;
+import com.github.micycle1.automaton.MachineType;
 
 import com.github.micycle1.automaton.AutomatonModel;
 
@@ -47,6 +47,14 @@ public class State implements Serializable {
 
 	private int radius = stateRadius, highlightColor;
 	private final int abstractID;
+
+	/**
+	 * The graphical node reads accepting/initial/output straight off the model when drawing, rather
+	 * than holding its own copy.
+	 */
+	private static com.github.micycle1.automaton.AutomatonModel model() {
+		return PFLAP.PApplet.app.model();
+	}
 
 	private static State renameState;
 	private static final Textfield rename;
@@ -124,10 +132,10 @@ public class State implements Serializable {
 						PFLAP.PApplet.view.entryArrow(State.this, State.this);
 						break;
 					case 1 : // Set As Initial
-						HistoryHandler.buffer(new setInitialState(abstractID));
+						PFLAP.PApplet.app.history().buffer(new setInitialState(PFLAP.PApplet.app, abstractID));
 						break;
 					case 2 : // Toggle Accepting
-						HistoryHandler.buffer(new toggleAccepting(abstractID));
+						PFLAP.PApplet.app.history().buffer(new toggleAccepting(abstractID));
 						break;
 					case 3 : // Relabel
 						renameState = State.this;
@@ -142,7 +150,7 @@ public class State implements Serializable {
 						sizeSlider.show();
 						break;
 					case 5 : // Delete
-						HistoryHandler.buffer(new com.github.micycle1.commands.deleteState(abstractID));
+						PFLAP.PApplet.app.history().buffer(new com.github.micycle1.commands.deleteState(PFLAP.PApplet.app, abstractID));
 						break;
 					case 6 : // Info
 						Notification.addStateInfoNotification(State.this);
@@ -169,7 +177,7 @@ public class State implements Serializable {
 			.addListener(listener)
 			.hide();
 		// @formatter:on
-		if (PFLAP.mode == modes.MOORE) {
+		if (PFLAP.mode == MachineType.MOORE) {
 			stateOptions.addItems(new String[]{"Set State Output"});
 			moorePushInput = cp5.addTextfield("Set State Output").setSize(45, 20).keepFocus(true)
 					.addCallback(new CallbackListener() {
@@ -177,7 +185,7 @@ public class State implements Serializable {
 						public void controlEvent(CallbackEvent input) {
 							if (input.getAction() == 100) {
 								if (moorePushInput.getStringValue().length() > 0) {
-									AutomatonModel.setStateOutput(abstractID,
+									model().setStateOutput(abstractID,
 											Functions.testForLambda(moorePushInput.getStringValue()));
 									PFLAP.allowGUIInterraction = true;
 									moorePushInput.setFocus(false).hide();
@@ -187,7 +195,7 @@ public class State implements Serializable {
 							}
 						}
 					});
-			if (AutomatonModel.getStateOutput(abstractID).isEmpty()) {
+			if (model().getStateOutput(abstractID).isEmpty()) {
 				moorePushInput.setFocus(true).show();
 				PFLAP.allowGUIInterraction = false;
 			} else {
@@ -206,7 +214,7 @@ public class State implements Serializable {
 
 	public void draw() {
 
-		if (AutomatonModel.getInitialState() == abstractID) {
+		if (model().getInitialState() == abstractID) {
 			p.image(initialIndicator, position.x - radius / 2 - 14, position.y - initialNodeIndicatorSize);
 		}
 		if (!selected) {
@@ -222,7 +230,7 @@ public class State implements Serializable {
 			p.ellipse(position.x, position.y, radius, radius);
 			p.fill(255);
 		}
-		if (AutomatonModel.acceptingStates.contains(abstractID)) {
+		if (model().isAccepting(abstractID)) {
 			p.noFill();
 			p.strokeWeight(2);
 			p.ellipse(position.x, position.y, radius - 9, radius - 9);
@@ -230,11 +238,11 @@ public class State implements Serializable {
 		}
 		p.textSize(PApplet.max(14, (PApplet.sqrt(radius) * 10) - 50));
 		p.text(label, position.x, position.y);
-		if (PFLAP.mode == modes.MOORE) {
+		if (PFLAP.mode == MachineType.MOORE) {
 			p.fill(0);
 			p.textAlign(PApplet.LEFT);
 			p.textSize(18);
-			p.text("[" + AutomatonModel.getStateOutput(abstractID) + "]", position.x + 5 + radius / 2, position.y + 5 - radius / 2);
+			p.text("[" + model().getStateOutput(abstractID) + "]", position.x + 5 + radius / 2, position.y + 5 - radius / 2);
 			p.textAlign(PApplet.CENTER, PApplet.CENTER);
 		}
 		highlighted = false;
@@ -270,7 +278,7 @@ public class State implements Serializable {
 	}
 
 	public String getMoorePush() {
-		return AutomatonModel.getStateOutput(abstractID);
+		return model().getStateOutput(abstractID);
 	}
 
 	public PVector getSelectedPosition() {

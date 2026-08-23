@@ -29,7 +29,7 @@ public final class HistoryList {
 					@Override
 					public void controlEvent(CallbackEvent theEvent) {
 						if (theEvent.getAction() == 100 && PFLAP.allowGUIInterraction) { // clicked
-							HistoryHandler.movetoIndex((int) history.getValue() - 1);
+							PFLAP.PApplet.app.history().movetoIndex((int) history.getValue() - 1);
 						}
 					}
 				});
@@ -44,7 +44,7 @@ public final class HistoryList {
 		history.clear();
 		history.open();
 		history.addItem("{Init}", null);
-		for (Command c : HistoryHandler.export()) {
+		for (Command c : PFLAP.PApplet.app.history().export()) {
 			history.addItem(c.description(), c);
 		}
 	}

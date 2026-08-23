@@ -144,8 +144,8 @@ public final class EntryArrow {
 
 		Transition t = new Transition(headID, tailID, transitionSymbol, stackPop, stackPush);
 
-		if (AutomatonModel.assureUniqueTransition(t)) {
-			HistoryHandler.buffer(new addTransition(t));
+		if (PFLAP.PApplet.app.model().assureUniqueTransition(t)) {
+			PFLAP.PApplet.app.history().buffer(new addTransition(t));
 			transitionSymbolEntry.hide();
 		} else {
 			Notification.addNotification(transitionInvalid);

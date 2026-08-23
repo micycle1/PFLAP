@@ -1,74 +1,77 @@
 package com.github.micycle1.automaton;
 
 /**
- * Builds a machine in the (still static) {@link AutomatonModel}, headlessly -- no PFLAP, no View, no
- * controlP5. Every test starts by resetting the model, so tests must not run in parallel; surefire
- * is pinned to a single reused fork for that reason.
+ * Builds an automaton headlessly -- no PFLAP, no View, no controlP5. Each fixture owns its own
+ * {@link AutomatonModel}, so tests share no state and could run in parallel.
  */
 public final class ModelFixture {
+
+	private final AutomatonModel model = new AutomatonModel();
 
 	private ModelFixture() {
 	}
 
 	/**
-	 * Resets the model and installs the given machine.
+	 * A fresh, empty automaton with a machine of the given type installed.
 	 */
-	public static <T extends Machine> T with(T machine) {
-		AutomatonModel.reset(machine);
-		return machine;
+	public static ModelFixture of(MachineType type) {
+		ModelFixture f = new ModelFixture();
+		f.model.reset(MachineFactory.create(type, f.model));
+		return f;
+	}
+
+	public AutomatonModel model() {
+		return model;
+	}
+
+	/**
+	 * The installed machine, cast to the caller's expected type.
+	 */
+	@SuppressWarnings("unchecked")
+	public <T extends Machine> T machine() {
+		return (T) model.getMachine();
 	}
 
 	/**
 	 * Adds a state and returns its ID.
 	 */
-	public static int state() {
-		int id = AutomatonModel.getNextIdAndInc();
-		AutomatonModel.addState(id);
+	public int state() {
+		int id = model.getNextIdAndInc();
+		model.addState(id);
 		return id;
 	}
 
-	/**
-	 * Adds {@code n} states, returning their IDs in order.
-	 */
-	public static int[] states(int n) {
-		int[] ids = new int[n];
-		for (int i = 0; i < n; i++) {
-			ids[i] = state();
-		}
-		return ids;
+	public void initial(int id) {
+		model.setInitialState(id);
 	}
 
-	public static void initial(int id) {
-		AutomatonModel.setInitialState(id);
-	}
-
-	public static void accepting(int id) {
-		AutomatonModel.acceptingStates.add(id);
+	public void accepting(int id) {
+		model.setAccepting(id, true);
 	}
 
 	/**
 	 * Sets a state's output symbol (Moore).
 	 */
-	public static void output(int id, String output) {
-		AutomatonModel.setStateOutput(id, output);
+	public void output(int id, String output) {
+		model.setStateOutput(id, output);
 	}
 
 	/**
 	 * A transition consuming {@code symbol}, with no stack or output payload.
 	 */
-	public static void transition(int tail, int head, char symbol) {
+	public void transition(int tail, int head, char symbol) {
 		transition(tail, head, symbol, Symbols.LAMBDA, "");
 	}
 
 	/**
 	 * A transition consuming {@code symbol}. {@code push} doubles as the Mealy output symbol.
 	 */
-	public static void transition(int tail, int head, char symbol, char pop, String push) {
+	public void transition(int tail, int head, char symbol, char pop, String push) {
 		// Transition's constructor takes (head, tail) in that order.
-		AutomatonModel.addTransition(new Transition(head, tail, symbol, pop, push));
+		model.addTransition(new Transition(head, tail, symbol, pop, push));
 	}
 
-	public static void dpaOptions(boolean acceptByEmptyStack, boolean acceptByAcceptingState, Character initialStackSymbol) {
-		AutomatonModel.setDpaOptions(new DpaOptions(acceptByEmptyStack, acceptByAcceptingState, initialStackSymbol));
+	public void dpaOptions(boolean acceptByEmptyStack, boolean acceptByAcceptingState, Character initialStackSymbol) {
+		model.setDpaOptions(new DpaOptions(acceptByEmptyStack, acceptByAcceptingState, initialStackSymbol));
 	}
 }

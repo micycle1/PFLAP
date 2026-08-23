@@ -1,15 +1,13 @@
 package com.github.micycle1.automaton.machines;
 
-import static com.github.micycle1.automaton.ModelFixture.accepting;
-import static com.github.micycle1.automaton.ModelFixture.initial;
-import static com.github.micycle1.automaton.ModelFixture.state;
-import static com.github.micycle1.automaton.ModelFixture.transition;
-import static com.github.micycle1.automaton.ModelFixture.with;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.BeforeEach;
+
+import com.github.micycle1.automaton.MachineType;
+import com.github.micycle1.automaton.ModelFixture;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -18,22 +16,24 @@ import com.github.micycle1.automaton.StepResult;
 
 class DFATest {
 
+	private ModelFixture f;
 	private DFA machine;
 
 	@BeforeEach
 	void setUp() {
-		machine = with(new DFA());
+		f = ModelFixture.of(MachineType.DFA);
+		machine = f.machine();
 	}
 
 	/**
 	 * q0 -a-> q1 -b-> q2(accepting)
 	 */
 	private int[] acceptsAb() {
-		int q0 = state(), q1 = state(), q2 = state();
-		initial(q0);
-		accepting(q2);
-		transition(q0, q1, 'a');
-		transition(q1, q2, 'b');
+		int q0 = f.state(), q1 = f.state(), q2 = f.state();
+		f.initial(q0);
+		f.accepting(q2);
+		f.transition(q0, q1, 'a');
+		f.transition(q1, q2, 'b');
 		return new int[]{q0, q1, q2};
 	}
 
@@ -63,26 +63,26 @@ class DFATest {
 
 	@Test
 	void emptyInputIsAcceptedWhenTheInitialStateIsAccepting() {
-		int q0 = state();
-		initial(q0);
-		accepting(q0);
+		int q0 = f.state();
+		f.initial(q0);
+		f.accepting(q0);
 		assertEquals(Outcome.SUCCESS, machine.run("").outcome());
 	}
 
 	@Test
 	void emptyInputIsRejectedWhenTheInitialStateIsNotAccepting() {
-		int q0 = state();
-		initial(q0);
+		int q0 = f.state();
+		f.initial(q0);
 		assertEquals(Outcome.NOTACCEPTING, machine.run("").outcome());
 	}
 
 	@Test
 	void followsSelfLoops() {
-		int q0 = state(), q1 = state();
-		initial(q0);
-		accepting(q1);
-		transition(q0, q0, 'a');
-		transition(q0, q1, 'b');
+		int q0 = f.state(), q1 = f.state();
+		f.initial(q0);
+		f.accepting(q1);
+		f.transition(q0, q0, 'a');
+		f.transition(q0, q1, 'b');
 		assertEquals(Outcome.SUCCESS, machine.run("aaab").outcome());
 	}
 
@@ -121,9 +121,9 @@ class DFATest {
 
 	@Test
 	void steppingTerminatesRejectingInANonAcceptingState() {
-		int q0 = state(), q1 = state();
-		initial(q0);
-		transition(q0, q1, 'a');
+		int q0 = f.state(), q1 = f.state();
+		f.initial(q0);
+		f.transition(q0, q1, 'a');
 		machine.beginStep("a");
 		machine.stepForward();
 
@@ -168,8 +168,8 @@ class DFATest {
 	@Test
 	@DisplayName("BUG (preserved): no initial state makes the machine throw rather than report FAIL")
 	void noInitialStateThrows() {
-		int q0 = state();
-		accepting(q0);
+		int q0 = f.state();
+		f.accepting(q0);
 		// AutomatonModel.getInitialState() is -1, which is not a node, so Guava rejects the outEdges lookup.
 		org.junit.jupiter.api.Assertions.assertThrows(IllegalArgumentException.class, () -> machine.run("a"));
 	}

@@ -1,9 +1,5 @@
 package com.github.micycle1.automaton.machines;
 
-import static com.github.micycle1.automaton.ModelFixture.initial;
-import static com.github.micycle1.automaton.ModelFixture.state;
-import static com.github.micycle1.automaton.ModelFixture.transition;
-import static com.github.micycle1.automaton.ModelFixture.with;
 import static com.github.micycle1.automaton.Symbols.LAMBDA;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -11,6 +7,9 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.BeforeEach;
+
+import com.github.micycle1.automaton.MachineType;
+import com.github.micycle1.automaton.ModelFixture;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -24,21 +23,23 @@ import com.github.micycle1.automaton.StepResult;
  */
 class MealyTest {
 
+	private ModelFixture f;
 	private Mealy machine;
 
 	@BeforeEach
 	void setUp() {
-		machine = with(new Mealy());
+		f = ModelFixture.of(MachineType.MEALY);
+		machine = f.machine();
 	}
 
 	/**
 	 * q0 -a/x-> q1 -b/y-> q2
 	 */
 	private int[] transducesXy() {
-		int q0 = state(), q1 = state(), q2 = state();
-		initial(q0);
-		transition(q0, q1, 'a', LAMBDA, "x");
-		transition(q1, q2, 'b', LAMBDA, "y");
+		int q0 = f.state(), q1 = f.state(), q2 = f.state();
+		f.initial(q0);
+		f.transition(q0, q1, 'a', LAMBDA, "x");
+		f.transition(q1, q2, 'b', LAMBDA, "y");
 		return new int[]{q0, q1, q2};
 	}
 
@@ -58,9 +59,9 @@ class MealyTest {
 
 	@Test
 	void outputSymbolsMayBeLongerThanOneCharacter() {
-		int q0 = state(), q1 = state();
-		initial(q0);
-		transition(q0, q1, 'a', LAMBDA, "abc");
+		int q0 = f.state(), q1 = f.state();
+		f.initial(q0);
+		f.transition(q0, q1, 'a', LAMBDA, "abc");
 		assertEquals("abc", machine.run("a").output());
 	}
 

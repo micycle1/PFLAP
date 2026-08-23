@@ -1,6 +1,6 @@
 package com.github.micycle1.commands;
 
-import com.github.micycle1.automaton.AutomatonModel;
+import com.github.micycle1.main.AppContext;
 
 public final class addState implements Command {
 
@@ -11,13 +11,13 @@ public final class addState implements Command {
 	}
 
 	@Override
-	public void execute() {
-		AutomatonModel.addState(n);
+	public void execute(AppContext ctx) {
+		ctx.model().addState(n);
 	}
 
 	@Override
-	public void undo() {
-		AutomatonModel.deleteState(n);
+	public void undo(AppContext ctx) {
+		ctx.model().deleteState(n);
 	}
 
 	@Override

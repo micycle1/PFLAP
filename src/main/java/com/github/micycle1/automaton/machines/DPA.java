@@ -23,12 +23,15 @@ public class DPA implements Machine {
 	private String stepInput;
 	private int stepState, stepIndex; // index to slice stepinput
 
-	public DPA() {
+	private final AutomatonModel model;
+
+	public DPA(AutomatonModel model) {
+		this.model = model;
 		stack = new LinkedList<Character>();
 	}
 
 	private DpaOptions options() {
-		return AutomatonModel.getDpaOptions();
+		return model.getDpaOptions();
 	}
 
 	/**
@@ -46,7 +49,7 @@ public class DPA implements Machine {
 	public StepResult beginStep(String input) {
 		stack.clear();
 		stack.add(options().initialStackSymbol());
-		stepState = AutomatonModel.getInitialState();
+		stepState = model.getInitialState();
 		stepInput = input;
 		stepIndex = 0;
 		previousStack = new LinkedList<>();
@@ -62,7 +65,7 @@ public class DPA implements Machine {
 			char symbol = stepInput.charAt(stepIndex);
 
 			boolean ok = false;
-			for (Transition t : AutomatonModel.transitionGraph.outEdges(prevState)) {
+			for (Transition t : model.outEdges(prevState)) {
 				if (t.getSymbol() == symbol && (t.getStackPop() == stack.peek() || t.getStackPop() == LAMBDA)) {
 					stack.poll();
 					stepState = t.head;
@@ -83,7 +86,7 @@ public class DPA implements Machine {
 
 		} else {
 			DpaOptions opts = options();
-			boolean accepted = (AutomatonModel.isAccepting(stepState) && opts.acceptByAcceptingState())
+			boolean accepted = (model.isAccepting(stepState) && opts.acceptByAcceptingState())
 					|| (stack.isEmpty() && opts.acceptByEmptyStack());
 			stepState = prevState;
 			return StepResult.terminated(prevState, accepted).withStack(renderStack());
@@ -104,13 +107,13 @@ public class DPA implements Machine {
 		// BUG (preserved): the stack is never seeded with initialStackSymbol here (only beginStep
 		// does that), so on a fresh machine stack.peek() below is null and comparing it against the
 		// transition's pop symbol throws NullPointerException. See DPATest.
-		int s = AutomatonModel.getInitialState();
+		int s = model.getInitialState();
 		char symbol;
 
 		while (!(input.isEmpty())) {
 			symbol = input.charAt(0);
 			boolean ok = false;
-			for (Transition t : AutomatonModel.transitionGraph.outEdges(s)) {
+			for (Transition t : model.outEdges(s)) {
 				if (t.getSymbol() == symbol && (t.getStackPop() == stack.peek() || t.getStackPop() == LAMBDA)) {
 					stack.poll();
 					t.getStackPush().chars().forEach(c -> {
@@ -130,7 +133,7 @@ public class DPA implements Machine {
 		}
 		// BUG (preserved): this only consults toggleAcceptByAcceptState, so with accept-by-empty-
 		// stack selected alone run() can never return SUCCESS. stepForward() tests both toggles.
-		if (options().acceptByAcceptingState() && (AutomatonModel.acceptingStates.contains(s) || stack.isEmpty())) {
+		if (options().acceptByAcceptingState() && (model.isAccepting(s) || stack.isEmpty())) {
 			return RunResult.of(Outcome.SUCCESS);
 		} else {
 			return RunResult.of(Outcome.NOTACCEPTING);

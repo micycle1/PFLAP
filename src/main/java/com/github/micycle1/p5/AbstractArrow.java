@@ -73,7 +73,7 @@ public abstract class AbstractArrow {
 						stateOptions.hide();
 						break;
 					case 1 : // Delete
-						HistoryHandler.buffer(new deleteTransition(AbstractArrow.this));
+						PFLAP.PApplet.app.history().buffer(new deleteTransition(AbstractArrow.this.transitions));
 						stateOptions.hide();
 						break;
 					default :

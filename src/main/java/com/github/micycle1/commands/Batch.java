@@ -2,10 +2,9 @@ package com.github.micycle1.commands;
 
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.HashSet;
 import java.util.Set;
 
-import com.github.micycle1.main.PFLAP;
+import com.github.micycle1.main.AppContext;
 import com.github.micycle1.p5.AbstractArrow;
 import com.github.micycle1.p5.State;
 
@@ -29,13 +28,13 @@ public final class Batch implements Command {
 	}
 
 	@Override
-	public void execute() {
-		commandBatch.forEach(c -> c.execute());
+	public void execute(AppContext ctx) {
+		commandBatch.forEach(c -> c.execute(ctx));
 	}
 
 	@Override
-	public void undo() {
-		commandBatch.forEach(c -> c.undo());
+	public void undo(AppContext ctx) {
+		commandBatch.forEach(c -> c.undo(ctx));
 	}
 
 	@Override
@@ -57,18 +56,11 @@ public final class Batch implements Command {
 	 * @param states HashSet of {@link State States} to be deleted.
 	 * @return ArrayList of {@link deleteState} Commands.
 	 */
-	public static ArrayList<Command> createDeleteBatch(HashSet<Integer> states) {
+	public static ArrayList<Command> createDeleteBatch(AppContext ctx, Set<Integer> states) {
 		ArrayList<Command> tempCommands = new ArrayList<Command>();
-		for (Integer s : states) {
-			tempCommands.add(new deleteState(s));
-		}
-		return tempCommands;
-	}
-	
-	public static ArrayList<Command> createDeleteBatch(Set<Integer> states) {
-		ArrayList<Command> tempCommands = new ArrayList<Command>();
-		for (Integer s : states) {
-			tempCommands.add(new deleteState(s));
+		// Copy first: deleting mutates the model's own node set.
+		for (Integer s : new ArrayList<>(states)) {
+			tempCommands.add(new deleteState(ctx, s));
 		}
 		return tempCommands;
 	}
@@ -78,11 +70,12 @@ public final class Batch implements Command {
 	 * @param states HashSet of {@link State States} to be moved.
 	 * @return ArrayList of {@link moveState} Commands.
 	 */
-	public static ArrayList<Command> createMoveBatch(HashSet<Integer> states) {
+	public static ArrayList<Command> createMoveBatch(AppContext ctx, Set<Integer> states) {
 		ArrayList<Command> tempCommands = new ArrayList<Command>();
 		for (Integer s : states) {
-			tempCommands.add(new moveState(PFLAP.PApplet.view.getStateByID(s),
-					PFLAP.PApplet.view.getStateByID(s).getPosition()));
+			// BUG (preserved): oldPosition is the node's CURRENT position, which moveState also
+			// reads as its newPos, so a batched move records old == new and cannot be undone.
+			tempCommands.add(new moveState(ctx, s, ctx.view().getStateByID(s).getPosition()));
 		}
 		return tempCommands;
 	}
@@ -95,7 +88,7 @@ public final class Batch implements Command {
 	public static ArrayList<Command> createDeleteTransitionBatch(ArrayList<AbstractArrow> arrows) {
 		ArrayList<Command> tempCommands = new ArrayList<Command>();
 		for (AbstractArrow a : arrows) {
-			tempCommands.add(new deleteTransition(a));
+			tempCommands.add(new deleteTransition(a.transitions));
 		}
 		return tempCommands;
 	}

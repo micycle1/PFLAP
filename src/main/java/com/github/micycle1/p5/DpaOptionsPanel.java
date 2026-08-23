@@ -19,12 +19,14 @@ import com.github.micycle1.automaton.AutomatonModel;
 public final class DpaOptionsPanel {
 
 	private final Toggle acceptByStackEmpty, acceptByAcceptState;
+	private final AutomatonModel model;
 
-	public DpaOptionsPanel() {
+	public DpaOptionsPanel(AutomatonModel model) {
+		this.model = model;
 		// @formatter:off
 		acceptByStackEmpty =
 				PFLAP.cp5.addToggle("Accept by\nEmpty Stack")
-				.setValue(AutomatonModel.getDpaOptions().acceptByEmptyStack())
+				.setValue(model.getDpaOptions().acceptByEmptyStack())
 				.setColorLabel(0)
 				.setPosition(5, 5)
 				.setWidth(80)
@@ -34,7 +36,7 @@ public final class DpaOptionsPanel {
 				;
 		acceptByAcceptState =
 				PFLAP.cp5.addToggle("Accept by\nAccepting State")
-				.setValue(AutomatonModel.getDpaOptions().acceptByAcceptingState())
+				.setValue(model.getDpaOptions().acceptByAcceptingState())
 				.setColorLabel(0)
 				.setPosition(5, 55)
 				.setWidth(80)
@@ -72,7 +74,7 @@ public final class DpaOptionsPanel {
 	 * Writes the widget state into the model, preserving the initial stack symbol.
 	 */
 	private void publish() {
-		AutomatonModel.setDpaOptions(AutomatonModel.getDpaOptions().withAcceptByEmptyStack(acceptByStackEmpty.getBooleanValue())
+		model.setDpaOptions(model.getDpaOptions().withAcceptByEmptyStack(acceptByStackEmpty.getBooleanValue())
 				.withAcceptByAcceptingState(acceptByAcceptState.getBooleanValue()));
 	}
 
@@ -82,9 +84,9 @@ public final class DpaOptionsPanel {
 	}
 
 	public void show() {
-		// AutomatonModel.reset() restored the option defaults; re-sync the widgets to them.
-		acceptByStackEmpty.setValue(AutomatonModel.getDpaOptions().acceptByEmptyStack());
-		acceptByAcceptState.setValue(AutomatonModel.getDpaOptions().acceptByAcceptingState());
+		// model.reset() restored the option defaults; re-sync the widgets to them.
+		acceptByStackEmpty.setValue(model.getDpaOptions().acceptByEmptyStack());
+		acceptByAcceptState.setValue(model.getDpaOptions().acceptByAcceptingState());
 		acceptByStackEmpty.show();
 		acceptByAcceptState.show();
 	}
