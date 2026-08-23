@@ -2,6 +2,11 @@ package com.github.micycle1.automaton;
 
 import java.util.List;
 
+import com.github.micycle1.automaton.machines.DFA;
+import com.github.micycle1.automaton.machines.DPA;
+import com.github.micycle1.automaton.machines.Mealy;
+import com.github.micycle1.automaton.machines.Moore;
+
 /**
  * The kinds of machine PFLAP can simulate. Replaces the old PFLAP.modes enum, so that the machine
  * taxonomy lives with the machines rather than in the sketch.
@@ -34,6 +39,22 @@ public enum MachineType {
 	 */
 	public enum EntryField {
 		SYMBOL, POP, PUSH
+	}
+
+	/**
+	 * Builds the machine for this type, bound to the model it runs over.
+	 */
+	public Machine create(AutomatonModel model) {
+		switch (this) {
+			case DFA :
+				return new DFA(model);
+			case DPA :
+				return new DPA(model);
+			case MEALY :
+				return new Mealy(model);
+			default :
+				return new Moore(model);
+		}
 	}
 
 	/**

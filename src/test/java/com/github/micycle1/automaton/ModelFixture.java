@@ -16,7 +16,7 @@ public final class ModelFixture {
 	 */
 	public static ModelFixture of(MachineType type) {
 		ModelFixture f = new ModelFixture();
-		f.model.reset(MachineFactory.create(type, f.model));
+		f.model.reset(type.create(f.model));
 		return f;
 	}
 

@@ -50,6 +50,10 @@ public class State {
 	 * The graphical node reads accepting/initial/output straight off the model when drawing, rather
 	 * than holding its own copy.
 	 */
+	private static MachineType type() {
+		return PFLAP.PApplet.app.type();
+	}
+
 	private static com.github.micycle1.automaton.AutomatonModel model() {
 		return PFLAP.PApplet.app.model();
 	}
@@ -186,7 +190,7 @@ public class State {
 			.addListener(listener)
 			.hide();
 		// @formatter:on
-		if (PFLAP.mode.hasStateOutput()) {
+		if (type().hasStateOutput()) {
 			stateOptions.addItems(new String[]{"Set State Output"});
 			moorePushInput = cp5.addTextfield("Set State Output").setSize(45, 20).keepFocus(true)
 					.addCallback(new CallbackListener() {
@@ -247,7 +251,7 @@ public class State {
 		}
 		p.textSize(PApplet.max(14, (PApplet.sqrt(radius) * 10) - 50));
 		p.text(label, position.x, position.y);
-		if (PFLAP.mode.hasStateOutput()) {
+		if (type().hasStateOutput()) {
 			p.fill(0);
 			p.textAlign(PApplet.LEFT);
 			p.textSize(18);

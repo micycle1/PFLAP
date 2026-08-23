@@ -118,7 +118,7 @@ public class Step {
 			p.fill(0, 0, 0);
 			p.textAlign(PConstants.LEFT, PConstants.BOTTOM);
 			p.text("Input: [" + s.getRemainingInput() + "]", stepGUIPadding * 2, p.height - 50);
-			String status = PFLAP.mode.stepStatusLine(s);
+			String status = PApplet.app.type().stepStatusLine(s);
 			if (status != null) {
 				p.text(status, stepGUIPadding * 2, p.height - 30);
 			}

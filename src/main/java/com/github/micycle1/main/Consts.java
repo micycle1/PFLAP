@@ -20,7 +20,6 @@ public final class Consts {
 	protected static final String directory = System.getProperty("user.dir");
 
 	/** @see com.github.micycle1.automaton.Symbols#LAMBDA */
-	public static final char lambda = com.github.micycle1.automaton.Symbols.LAMBDA;
 
 	public static enum notificationData {
 		// @formatter:off

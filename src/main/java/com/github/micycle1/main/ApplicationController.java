@@ -8,7 +8,6 @@ import java.io.InvalidClassException;
 import java.io.ObjectInputStream;
 import java.io.ObjectOutputStream;
 
-import com.github.micycle1.automaton.MachineFactory;
 import com.github.micycle1.automaton.MachineType;
 import com.github.micycle1.automaton.ModelSnapshot;
 import com.github.micycle1.automaton.RunResult;
@@ -42,7 +41,7 @@ public final class ApplicationController implements AppContext {
 		this.history = new HistoryHandler(this);
 		this.view = new View(sketch, this);
 		model.addListener(view);
-		model.reset(MachineFactory.create(type, model));
+		model.reset(type.create(model));
 		// Must be built after PFLAP.cp5 exists.
 		this.dpaOptionsPanel = new DpaOptionsPanel(model);
 		this.dpaOptionsPanel.hide();
@@ -58,11 +57,14 @@ public final class ApplicationController implements AppContext {
 		return view;
 	}
 
-	@Override
+	/**
+	 * The kind of machine currently being edited.
+	 */
 	public MachineType type() {
 		return type;
 	}
 
+	@Override
 	public HistoryHandler history() {
 		return history;
 	}
@@ -79,7 +81,7 @@ public final class ApplicationController implements AppContext {
 		view.reset();
 		history.reset();
 		dpaOptionsPanel.hide();
-		model.reset(MachineFactory.create(type, model));
+		model.reset(type.create(model));
 		if (type == MachineType.DPA) {
 			dpaOptionsPanel.show();
 		}
@@ -120,7 +122,6 @@ public final class ApplicationController implements AppContext {
 
 			// Layout first: the view's rebuild asserts that every model state has a graphical node,
 			// and restoring the snapshot fires those events.
-			PFLAP.mode = snapshot.type();
 			reset(snapshot.type());
 			view.applyLayout(layout);
 			snapshot.restore(model);

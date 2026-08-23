@@ -23,7 +23,7 @@ import com.google.common.graph.NetworkBuilder;
 public final class AutomatonModel {
 
 	private MutableNetwork<Integer, Transition> transitionGraph = newGraph();
-	private final Map<Integer, AutomatonState> states = new HashMap<>();
+	private final Map<Integer, String> stateOutput = new HashMap<>();
 	private final Set<Integer> acceptingStates = new HashSet<>();
 	private final List<ModelListener> listeners = new ArrayList<>();
 
@@ -44,10 +44,6 @@ public final class AutomatonModel {
 	 */
 	public void addListener(ModelListener l) {
 		listeners.add(l);
-	}
-
-	public void removeListener(ModelListener l) {
-		listeners.remove(l);
 	}
 
 	private void fireTransitionsChanged() {
@@ -73,7 +69,7 @@ public final class AutomatonModel {
 	public void reset(Machine machine) {
 		this.machine = machine;
 		transitionGraph = newGraph();
-		states.clear();
+		stateOutput.clear();
 		acceptingStates.clear();
 		dpaOptions = DpaOptions.defaults();
 		initialState = -1;
@@ -181,12 +177,11 @@ public final class AutomatonModel {
 
 	public void addState(Integer n) {
 		transitionGraph.addNode(n);
-		states.computeIfAbsent(n, AutomatonState::new);
 		fireStateAdded(n);
 	}
 
 	public void deleteState(Integer n) {
-		// NOTE: the AutomatonState is deliberately kept. The view parks the deleted graphical node
+		// NOTE: the state's output symbol is deliberately kept. The view parks the deleted graphical node
 		// in its 'disposedStates' graveyard so that undo can resurrect it; dropping the logical
 		// state here would silently blank a Moore output symbol on undo.
 		transitionGraph.removeNode(n);
@@ -206,22 +201,21 @@ public final class AutomatonModel {
 	}
 
 	/**
-	 * The logical state for an ID, created on demand so that a state deleted and then undone keeps
-	 * its data.
-	 */
-	public AutomatonState state(Integer n) {
-		return states.computeIfAbsent(n, AutomatonState::new);
-	}
-
-	/**
 	 * The state's output symbol (Moore machines). Empty string when unset.
 	 */
 	public String getStateOutput(Integer n) {
-		return state(n).getOutput();
+		return stateOutput.getOrDefault(n, "");
 	}
 
 	public void setStateOutput(Integer n, String output) {
-		state(n).setOutput(output);
+		stateOutput.put(n, output);
+	}
+
+	/**
+	 * Every state's output symbol, for saving.
+	 */
+	public Map<Integer, String> getStateOutputs() {
+		return Collections.unmodifiableMap(stateOutput);
 	}
 
 	// --- initial & accepting ---

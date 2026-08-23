@@ -1,5 +1,7 @@
 package com.github.micycle1.main;
 
+import com.github.micycle1.automaton.Symbols;
+
 import static processing.core.PApplet.pow;
 import static processing.core.PApplet.sq;
 import static processing.core.PApplet.sqrt;
@@ -95,7 +97,7 @@ public final class Functions {
 	 */
 	public static char testForLambda(char test) {
 		if (test == ' ') {
-			return Consts.lambda;
+			return Symbols.LAMBDA;
 		} else {
 			return test;
 		}
@@ -108,7 +110,7 @@ public final class Functions {
 	 * @see {@link #testForLambda(char) testForLambda(char)}
 	 */
 	public static String testForLambda(String test) {
-		return test.replace(' ', Consts.lambda);
+		return test.replace(' ', Symbols.LAMBDA);
 	}
 
 	/**

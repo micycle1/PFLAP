@@ -90,6 +90,6 @@ class MachineTypeTest {
 	@EnumSource(MachineType.class)
 	void everyTypeCanBuildItsMachine(MachineType type) {
 		AutomatonModel model = new AutomatonModel();
-		assertNotNull(MachineFactory.create(type, model));
+		assertNotNull(type.create(model));
 	}
 }

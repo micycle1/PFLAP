@@ -139,7 +139,7 @@ public class Controller implements Initializable {
 		if (f != null) {
 			PApplet.app.load(f.getAbsolutePath());
 			machineMenu.getItems().forEach(m -> m.setDisable(false));
-			switch (PFLAP.mode) {
+			switch (PApplet.app.type()) {
 				case DFA :
 					machine_DFA.setDisable(true);
 					break;
@@ -257,7 +257,7 @@ public class Controller implements Initializable {
 	@FXML
 	private void machineInformation() {
 		String info = "Transitions: " + PApplet.app.model().nTransitions() + "\r\n" + "States: " + PApplet.app.model().nStates() + "\r\n" + "Type: "
-				+ PFLAP.mode;
+				+ PApplet.app.type();
 		Alert alert = new Alert(AlertType.INFORMATION, info, ButtonType.OK);
 		alert.initOwner(stage);
 		alert.setTitle("Machine Information");
@@ -323,7 +323,7 @@ public class Controller implements Initializable {
 				}
 			} while (result.get().contains(" "));
 
-			if (PFLAP.mode.usesStack()) {
+			if (PApplet.app.type().usesStack()) {
 				// todo
 				dialog.setTitle("Initial Stack Symbol Input");
 				dialog.setContentText("Stack Symbol Input");
@@ -373,7 +373,7 @@ public class Controller implements Initializable {
 				}
 			} while (result.get().contains(" "));
 
-			if (PFLAP.mode.usesStack()) {
+			if (PApplet.app.type().usesStack()) {
 				// todo
 				dialog.setTitle("Initial Stack Symbol Input");
 				dialog.setContentText("Stack Symbol Input");

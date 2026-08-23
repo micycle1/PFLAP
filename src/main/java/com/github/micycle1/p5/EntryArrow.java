@@ -59,7 +59,7 @@ public final class EntryArrow {
 	 * for nothing more.
 	 */
 	private static EntryField nextField(EntryField current) {
-		List<EntryField> fields = PFLAP.mode.entryFields();
+		List<EntryField> fields = PFLAP.PApplet.app.type().entryFields();
 		int i = fields.indexOf(current);
 		return (i >= 0 && i + 1 < fields.size()) ? fields.get(i + 1) : null;
 	}

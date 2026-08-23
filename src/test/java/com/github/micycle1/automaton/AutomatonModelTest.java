@@ -37,7 +37,7 @@ class AutomatonModelTest {
 		f.state();
 		assertEquals(2, model.nStates());
 
-		model.reset(MachineFactory.create(MachineType.DFA, model));
+		model.reset(MachineType.DFA.create(model));
 		assertEquals(0, model.nStates());
 		assertEquals(0, model.nTransitions());
 		assertEquals(-1, model.getInitialState());
@@ -46,7 +46,7 @@ class AutomatonModelTest {
 	@Test
 	void resetRestoresTheDefaultDpaOptions() {
 		model.setDpaOptions(new DpaOptions(false, true, 'Z'));
-		model.reset(MachineFactory.create(MachineType.DFA, model));
+		model.reset(MachineType.DFA.create(model));
 		assertEquals(DpaOptions.defaults(), model.getDpaOptions());
 	}
 

@@ -51,7 +51,7 @@ class ModelSnapshotTest {
 		ModelSnapshot snapshot = roundTrip(ModelSnapshot.of(type, original));
 
 		AutomatonModel restored = new AutomatonModel();
-		restored.reset(MachineFactory.create(snapshot.type(), restored));
+		restored.reset(snapshot.type().create(restored));
 		snapshot.restore(restored);
 
 		assertEquals(type, snapshot.type());
@@ -69,7 +69,7 @@ class ModelSnapshotTest {
 		ModelSnapshot snapshot = roundTrip(ModelSnapshot.of(MachineType.DPA, original));
 
 		AutomatonModel restored = new AutomatonModel();
-		restored.reset(MachineFactory.create(MachineType.DPA, restored));
+		restored.reset(MachineType.DPA.create(restored));
 		snapshot.restore(restored);
 
 		Transition t = restored.outEdges(0).iterator().next();
@@ -86,7 +86,7 @@ class ModelSnapshotTest {
 		ModelSnapshot snapshot = roundTrip(ModelSnapshot.of(MachineType.MOORE, original));
 
 		AutomatonModel restored = new AutomatonModel();
-		restored.reset(MachineFactory.create(MachineType.MOORE, restored));
+		restored.reset(MachineType.MOORE.create(restored));
 		snapshot.restore(restored);
 
 		assertEquals("y", restored.getStateOutput(1));
@@ -104,7 +104,7 @@ class ModelSnapshotTest {
 
 		ModelSnapshot snapshot = roundTrip(ModelSnapshot.of(MachineType.DFA, f.model()));
 		AutomatonModel restored = new AutomatonModel();
-		restored.reset(MachineFactory.create(MachineType.DFA, restored));
+		restored.reset(MachineType.DFA.create(restored));
 		snapshot.restore(restored);
 
 		assertEquals(Outcome.SUCCESS, restored.run("ab").outcome());
@@ -118,7 +118,7 @@ class ModelSnapshotTest {
 		ModelSnapshot snapshot = roundTrip(ModelSnapshot.of(MachineType.DFA, original));
 
 		AutomatonModel restored = new AutomatonModel();
-		restored.reset(MachineFactory.create(MachineType.DFA, restored));
+		restored.reset(MachineType.DFA.create(restored));
 		snapshot.restore(restored);
 
 		// The ID counter is snapshotted, so the next state cannot collide with a loaded one.
@@ -133,7 +133,7 @@ class ModelSnapshotTest {
 		ModelSnapshot snapshot = roundTrip(ModelSnapshot.of(MachineType.DFA, original));
 
 		AutomatonModel restored = new AutomatonModel();
-		restored.reset(MachineFactory.create(MachineType.DFA, restored));
+		restored.reset(MachineType.DFA.create(restored));
 		snapshot.restore(restored);
 
 		assertEquals(0, restored.nStates());

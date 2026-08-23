@@ -58,7 +58,11 @@ public final class PFLAP {
 	public static ControlFont cp5Font;
 
 
-	public static MachineType mode;
+	/**
+	 * The machine type the next reset will build. Not the current type -- ask
+	 * {@code PApplet.app.type()} for that.
+	 */
+	private static MachineType resetMode;
 
 	public static Color stateColour = Color.rgb(255, 220, 0), stateSelectedColour = Color.rgb(0, 35, 255),
 			transitionColour = Color.rgb(0, 0, 0), bgColour = Color.rgb(255, 255, 255);
@@ -68,7 +72,7 @@ public final class PFLAP {
 	}
 
 	public static void reset(MachineType m) { // mode change
-		mode = m;
+		resetMode = m;
 		PApplet.reset = true;
 	}
 	
@@ -172,8 +176,8 @@ public final class PFLAP {
 			cursor(ARROW);
 			cp5 = new ControlP5(p);
 			cp5.setFont(PFLAP.cp5Font);
-			mode = MachineType.DFA;
-			app = new ApplicationController(this, mode);
+			resetMode = MachineType.DFA;
+			app = new ApplicationController(this, resetMode);
 			view = app.view();
 			historyList = new HistoryList();
 
@@ -263,7 +267,7 @@ public final class PFLAP {
 			arrowHeadState = null;
 			dragState = null;
 			drawingArrow = false;
-			app.reset(mode);
+			app.reset(resetMode);
 			historyList.update();
 			reset = false;
 		}

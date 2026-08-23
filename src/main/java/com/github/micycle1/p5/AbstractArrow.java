@@ -37,7 +37,7 @@ public abstract class AbstractArrow {
 		this.transitions = transitions;
 		
 		for (Transition t : transitions) {
-			transitionInfo += PFLAP.mode.transitionLabel(t) + "\n";
+			transitionInfo += PFLAP.PApplet.app.type().transitionLabel(t) + "\n";
 		}
 		initCP5();
 		update();
