@@ -1,44 +1,37 @@
 package com.github.micycle1.model;
 
+/**
+ * A machine that runs over the model's transition graph.
+ * <p>
+ * Implementations must be free of any GUI dependency: results are returned, never pushed into a
+ * view.
+ */
 public interface Machine {
-	
-	enum status {
-		/**
-		 * Machine consumed input and final state is accepting
-		 */
-		SUCCESS
-		/**
-		 * Machine consumed input and final state is not accepting
-		 */
-		, NOTACCEPTING,
-		/**
-		 * Machine did not consume input fully (invalid transition)
-		 */
-		FAIL,
-		/**
-		 * Machine completed (for Mealy/Moore machines, where there is no accept/reject)
-		 */
-		COMPLETE
-		}
 
 	/**
-	 * Run machine on input
-	 * @param input
-	 * @return Status of machine acceptance on input.
+	 * Run the machine to completion on the input.
 	 */
-	status run(String input);
-	
-	void beginStep(String input);
+	RunResult run(String input);
 
 	/**
-	 * @return The next state
+	 * Prepare for a stepping sequence over the input.
+	 *
+	 * @return the machine's initial state, plus any stack/output to display before the first step
 	 */
-	Integer stepForward();
-	
+	StepResult beginStep(String input);
+
 	/**
-	 * {@link com.github.micycle1.main.Step Step} calls this to revert the machine's State.
-	 * @param s Previous State
-	 * @param input Previous input (one character longer)
+	 * Advance one symbol.
+	 *
+	 * @return the machine's state after the step, plus any verdict/stack/output
 	 */
-	void stepBackward(Integer s);
+	StepResult stepForward();
+
+	/**
+	 * Revert the machine to a previous state.
+	 *
+	 * @param s the previous state
+	 * @return the machine's restored state, plus any stack/output
+	 */
+	StepResult stepBackward(Integer s);
 }

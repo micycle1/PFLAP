@@ -12,9 +12,6 @@ import com.google.common.graph.NetworkBuilder;
 
 import com.github.micycle1.machines.DFA;
 import com.github.micycle1.machines.DPA;
-import com.github.micycle1.machines.Mealy;
-import com.github.micycle1.machines.Moore;
-import com.github.micycle1.p5.Notification;
 
 /**
  * Contains live machine, and data needed by machine to run
@@ -75,42 +72,24 @@ public final class Model {
 		nextStateID = 0;
 	}
 
-	public static void runMachine(String input) {
-		switch (m.run(input)) {
-			case SUCCESS :
-				Notification.addNotification(com.github.micycle1.main.Consts.notificationData.machineAccepted);
-				break;
-			case NOTACCEPTING :
-				Notification.addNotification(com.github.micycle1.main.Consts.notificationData.machineRejected);
-				break;
-			case FAIL :
-				Notification.addNotification(com.github.micycle1.main.Consts.notificationData.machineFailed);
-				break;
-			case COMPLETE :
-				if (m instanceof Mealy) {
-					Notification.addNotification("Machine Terminated",
-							"The machine terminated with output: " + ((com.github.micycle1.machines.Mealy) m).getOutput());
-				}
-				if (m instanceof Moore) {
-					Notification.addNotification("Machine Terminated",
-							"The machine terminated with output: " + ((com.github.micycle1.machines.Moore) m).getOutput());
-				}
-				break;
-			default :
-				break;
-		}
+	/**
+	 * Runs the live machine to completion. The caller decides how to present the result -- the model
+	 * raises no notifications of its own.
+	 */
+	public static RunResult run(String input) {
+		return m.run(input);
 	}
 
-	public static void beginStep(String input) {
-		m.beginStep(input);
+	public static StepResult beginStep(String input) {
+		return m.beginStep(input);
 	}
 
-	public static int stepForward() {
+	public static StepResult stepForward() {
 		return m.stepForward();
 	}
 
-	public static void stepBackward(Integer s) {
-		m.stepBackward(s);
+	public static StepResult stepBackward(Integer s) {
+		return m.stepBackward(s);
 	}
 
 	public static boolean assureUniqueTransition(LogicalTransition t) { // does this work for all?
@@ -160,16 +139,6 @@ public final class Model {
 		fireStateRemoved(n);
 	}
 	
-	public static String getOutput() {
-		if (m instanceof Mealy) {
-			return ((com.github.micycle1.machines.Mealy) m).getOutput();
-		}
-		if (m instanceof Moore) {
-			return ((com.github.micycle1.machines.Moore) m).getOutput();
-		}
-		return "";
-	}
-
 	public static ArrayList<LogicalTransition> getConnectingTransitions(Integer s) {
 		return new ArrayList<>(transitionGraph.incidentEdges(s));
 	}

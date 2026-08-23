@@ -1,9 +1,11 @@
 package com.github.micycle1.machines;
 
-import com.github.micycle1.main.Step;
 import com.github.micycle1.model.LogicalTransition;
 import com.github.micycle1.model.Machine;
 import com.github.micycle1.model.Model;
+import com.github.micycle1.model.Outcome;
+import com.github.micycle1.model.RunResult;
+import com.github.micycle1.model.StepResult;
 
 /**
  * <p><b>Deterministic Finite Automaton</b></p>
@@ -19,7 +21,7 @@ public class DFA implements Machine {
 	}
 
 	@Override
-	public status run(String input) { // todo lambda
+	public RunResult run(String input) { // todo lambda
 
 		int s = Model.getInitialState();
 		char symbol;
@@ -36,24 +38,26 @@ public class DFA implements Machine {
 				}
 			}
 			if (!ok) {
-				return status.FAIL;
+				return RunResult.of(Outcome.FAIL);
 			}
 		}
 		if (Model.acceptingStates.contains(s)) {
-			return status.SUCCESS;
+			return RunResult.of(Outcome.SUCCESS);
 		} else {
-			return status.NOTACCEPTING;
+			return RunResult.of(Outcome.NOTACCEPTING);
 		}
 	}
 
-	public void beginStep(String input) {
+	@Override
+	public StepResult beginStep(String input) {
 		stepState = Model.getInitialState();
 		stepInput = input;
 		stepIndex = 0;
+		return StepResult.running(stepState);
 	}
 
 	@Override
-	public Integer stepForward() {
+	public StepResult stepForward() {
 		Integer prevState = stepState;
 
 		if (stepIndex < stepInput.length()) {
@@ -68,22 +72,22 @@ public class DFA implements Machine {
 				}
 			}
 			if (!ok) {
-				Step.setMachineOutcome(false);
-			} else {
-				stepIndex++;
+				return StepResult.terminated(stepState, false);
 			}
-			return stepState;
+			stepIndex++;
+			return StepResult.running(stepState);
 
 		} else {
-			Step.setMachineOutcome(Model.isAccepting(stepState));
+			StepResult r = StepResult.terminated(prevState, Model.isAccepting(stepState));
 			stepState = prevState;
-			return prevState;
+			return r;
 		}
 	}
 
 	@Override
-	public void stepBackward(Integer s) {
+	public StepResult stepBackward(Integer s) {
 		stepState = s;
 		stepIndex--;
+		return StepResult.running(stepState);
 	}
 }

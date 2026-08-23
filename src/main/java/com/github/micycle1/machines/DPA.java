@@ -11,10 +11,12 @@ import controlP5.Toggle;
 
 import com.github.micycle1.main.Functions;
 import com.github.micycle1.main.PFLAP;
-import com.github.micycle1.main.Step;
 import com.github.micycle1.model.LogicalTransition;
 import com.github.micycle1.model.Machine;
 import com.github.micycle1.model.Model;
+import com.github.micycle1.model.Outcome;
+import com.github.micycle1.model.RunResult;
+import com.github.micycle1.model.StepResult;
 
 /**
  * <p><b> Deterministic Pushdown Automaton</b>
@@ -86,27 +88,30 @@ public class DPA implements Machine {
 		initialStackSymbol = c;
 	}
 
-	private void setStepStack() {
+	/**
+	 * @return the stack rendered for display; carried out on the {@link StepResult}.
+	 */
+	private String renderStack() {
 		String stackString = "";
 		for (char c : stack) {
 			stackString += c;
 		}
-		Step.setStack(stackString);
+		return stackString;
 	}
 
 	@Override
-	public void beginStep(String input) {
+	public StepResult beginStep(String input) {
 		stack.clear();
 		stack.add(initialStackSymbol);
 		stepState = Model.getInitialState();
 		stepInput = input;
 		stepIndex = 0;
 		previousStack = new LinkedList<>();
-		setStepStack();
+		return StepResult.running(stepState).withStack(renderStack());
 	}
 	
 	@Override
-	public Integer stepForward() {
+	public StepResult stepForward() {
 		Integer prevState = stepState;
 
 		if (stepIndex < stepInput.length()) {
@@ -127,33 +132,34 @@ public class DPA implements Machine {
 					break;
 				}
 			}
-			setStepStack();
 			if (!ok) {
-				Step.setMachineOutcome(false);
-			} else {
-				stepIndex++;
+				return StepResult.terminated(stepState, false).withStack(renderStack());
 			}
-			return stepState;
+			stepIndex++;
+			return StepResult.running(stepState).withStack(renderStack());
 
 		} else {
-			Step.setMachineOutcome((Model.isAccepting(stepState) && toggleAcceptByAcceptState.getBooleanValue())
-					|| (stack.isEmpty() && toggleAcceptByStackEmpty.getBooleanValue()));
+			boolean accepted = (Model.isAccepting(stepState) && toggleAcceptByAcceptState.getBooleanValue())
+					|| (stack.isEmpty() && toggleAcceptByStackEmpty.getBooleanValue());
 			stepState = prevState;
-			return prevState;
+			return StepResult.terminated(prevState, accepted).withStack(renderStack());
 		}
 	}
 
 	@Override
-	public void stepBackward(Integer s) {
+	public StepResult stepBackward(Integer s) {
 		stepState = s;
 		stepIndex--;
 		stack = new LinkedList<>(previousStack);
-		setStepStack();
+		return StepResult.running(stepState).withStack(renderStack());
 	}
 
 	@Override
-	public status run(String input) {
+	public RunResult run(String input) {
 
+		// BUG (preserved): the stack is never seeded with initialStackSymbol here (only beginStep
+		// does that), so stack.peek() below is null on the first fast-run and only lambda-pop
+		// transitions can fire.
 		int s = Model.getInitialState();
 		char symbol;
 
@@ -175,13 +181,15 @@ public class DPA implements Machine {
 				}
 			}
 			if (!ok) {
-				return status.FAIL;
+				return RunResult.of(Outcome.FAIL);
 			}
 		}
+		// BUG (preserved): this only consults toggleAcceptByAcceptState, so with accept-by-empty-
+		// stack selected alone run() can never return SUCCESS. stepForward() tests both toggles.
 		if (toggleAcceptByAcceptState.getBooleanValue() && (Model.acceptingStates.contains(s) || stack.isEmpty())) {
-			return status.SUCCESS;
+			return RunResult.of(Outcome.SUCCESS);
 		} else {
-			return status.NOTACCEPTING;
+			return RunResult.of(Outcome.NOTACCEPTING);
 		}
 	}
 }

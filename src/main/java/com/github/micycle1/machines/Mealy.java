@@ -1,9 +1,11 @@
 package com.github.micycle1.machines;
 
-import com.github.micycle1.main.Step;
 import com.github.micycle1.model.LogicalTransition;
 import com.github.micycle1.model.Machine;
 import com.github.micycle1.model.Model;
+import com.github.micycle1.model.Outcome;
+import com.github.micycle1.model.RunResult;
+import com.github.micycle1.model.StepResult;
 
 /**
  * <b>Mealy Machine</b>
@@ -19,7 +21,7 @@ public final class Mealy implements Machine {
 	}
 
 	@Override
-	public status run(String input) {
+	public RunResult run(String input) {
 
 		int s = Model.getInitialState();
 		char symbol;
@@ -38,22 +40,25 @@ public final class Mealy implements Machine {
 				}
 			}
 			if (!ok) {
-				return status.COMPLETE;
+				// BUG (preserved): a machine stuck on an invalid transition reports COMPLETE, so it
+				// is indistinguishable from one that consumed the whole input.
+				return new RunResult(Outcome.COMPLETE, output);
 			}
 		}
-		return status.COMPLETE;
+		return new RunResult(Outcome.COMPLETE, output);
 	}
 
 	@Override
-	public void beginStep(String input) {
+	public StepResult beginStep(String input) {
 		stepState = Model.getInitialState();
 		stepInput = input;
 		output = "";
 		stepIndex = 0;
+		return StepResult.running(stepState).withOutput(output);
 	}
 
 	@Override
-	public Integer stepForward() {
+	public StepResult stepForward() {
 		Integer prevState = stepState;
 
 		if (stepIndex < stepInput.length()) {
@@ -69,21 +74,20 @@ public final class Mealy implements Machine {
 				}
 			}
 			if (!ok) {
-				Step.setMachineOutcome(false);
-			} else {
-				stepIndex++;
+				return StepResult.terminated(stepState, false).withOutput(output);
 			}
-			return stepState;
+			stepIndex++;
+			return StepResult.running(stepState).withOutput(output);
 
 		} else {
-			Step.setMachineOutcome(true);
+			StepResult r = StepResult.terminated(prevState, true).withOutput(output);
 			stepState = prevState;
-			return prevState;
+			return r;
 		}
 	}
 
 	@Override
-	public void stepBackward(Integer s) {
+	public StepResult stepBackward(Integer s) {
 		stepIndex--;
 		for (LogicalTransition t : Model.transitionGraph.edgesConnecting(s, stepState)) {
 			if (t.getSymbol() == stepInput.charAt(stepIndex) && t.getTail().equals(s)) {
@@ -92,10 +96,11 @@ public final class Mealy implements Machine {
 			}
 		}
 		stepState = s;
+		return StepResult.running(stepState).withOutput(output);
 	}
 
 	public String getOutput() {
 		return output;
 	}
-	
+
 }

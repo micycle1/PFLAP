@@ -1,9 +1,11 @@
 package com.github.micycle1.machines;
 
-import com.github.micycle1.main.Step;
 import com.github.micycle1.model.LogicalTransition;
 import com.github.micycle1.model.Machine;
 import com.github.micycle1.model.Model;
+import com.github.micycle1.model.Outcome;
+import com.github.micycle1.model.RunResult;
+import com.github.micycle1.model.StepResult;
 
 /**
  * <b>Moore Machine</b>
@@ -21,7 +23,7 @@ public final class Moore implements Machine {
 	}
 
 	@Override
-	public status run(String input) {
+	public RunResult run(String input) {
 
 		int s = Model.getInitialState();
 		char symbol;
@@ -34,6 +36,8 @@ public final class Moore implements Machine {
 				if (t.getSymbol() == symbol) {
 					input = input.substring(1);
 					s = t.head;
+					// BUG (preserved): run() appends the DESTINATION state's output symbol, while
+					// stepForward() appends the SOURCE state's. The two paths disagree.
 					output += Model.getStateOutput(s);
 					ok = true;
 					break;
@@ -43,19 +47,20 @@ public final class Moore implements Machine {
 				break;
 			}
 		}
-		return status.COMPLETE;
+		return new RunResult(Outcome.COMPLETE, output);
 	}
 
 	@Override
-	public void beginStep(String input) {
+	public StepResult beginStep(String input) {
 		stepState = Model.getInitialState();
 		stepInput = input;
 		output = "";
 		stepIndex = 0;
+		return StepResult.running(stepState).withOutput(output);
 	}
 
 	@Override
-	public Integer stepForward() {
+	public StepResult stepForward() {
 		Integer prevState = stepState;
 
 		if (stepIndex < stepInput.length()) {
@@ -65,34 +70,35 @@ public final class Moore implements Machine {
 			for (LogicalTransition t : Model.transitionGraph.outEdges(prevState)) {
 				if (t.getSymbol() == symbol) {
 					stepState = t.head;
+					// BUG (preserved): the SOURCE state's output symbol -- see run().
 					output += Model.getStateOutput(prevState);
 					ok = true;
 					break;
 				}
 			}
 			if (!ok) {
-				Step.setMachineOutcome(false);
-			} else {
-				stepIndex++;
+				return StepResult.terminated(stepState, false).withOutput(output);
 			}
-			return stepState;
+			stepIndex++;
+			return StepResult.running(stepState).withOutput(output);
 
 		} else {
-			Step.setMachineOutcome(true);
+			StepResult r = StepResult.terminated(prevState, true).withOutput(output);
 			stepState = prevState;
-			return prevState;
+			return r;
 		}
 	}
 
 	@Override
-	public void stepBackward(Integer s) {
+	public StepResult stepBackward(Integer s) {
 		stepIndex--;
 		output = output.substring(0, output.length() - Model.getStateOutput(s).length());
 		stepState = s;
+		return StepResult.running(stepState).withOutput(output);
 	}
 
 	public String getOutput() {
 		return output;
 	}
-	
+
 }

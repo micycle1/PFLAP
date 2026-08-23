@@ -15,6 +15,7 @@ import controlP5.ControlListener;
 
 import com.github.micycle1.main.PFLAP.PApplet;
 import com.github.micycle1.model.Model;
+import com.github.micycle1.model.StepResult;
 
 import com.github.micycle1.p5.Notification;
 
@@ -28,7 +29,9 @@ import processing.core.PGraphics;
 public class Step {
 
 	private static boolean live = false, completed = false, accepted;
-	private static String initialInput, remainingInput, stack;
+	private static String initialInput, remainingInput;
+	/** Stack/output rendering, as last reported by the machine. */
+	private static String stack = "", output = "";
 	private static Integer liveState;
 	private static ArrayList<Integer> visited;
 	private static int visitedIndex;
@@ -86,7 +89,9 @@ public class Step {
 		liveState = Model.getInitialState();
 		initialInput = input;
 		remainingInput = initialInput;
-		Model.beginStep(input);
+		stack = "";
+		output = "";
+		applyStepResult(Model.beginStep(input));
 		PFLAP.allowGUIInterraction = false;
 
 		visited = new ArrayList<>();
@@ -104,30 +109,32 @@ public class Step {
 		help.hide();
 	}
 
-	public static void setMachineOutcome(boolean accepted) {
-		if (!live) {
-			throw new IllegalStateException("Begin stepping first.");
-		} else {
-			if (!completed) {
-				completed = true;
-				Step.accepted = accepted;
-				if (accepted) {
-					Notification.addNotification(machineAccepted);
-				} else {
-					Notification.addNotification(machineRejected);
-				}
+	/**
+	 * Absorbs what the machine reported for a step. Replaces the old setMachineOutcome/setStack
+	 * back-calls that machines used to make into this class.
+	 */
+	private static void applyStepResult(StepResult r) {
+		if (r.stack() != null) {
+			stack = r.stack();
+		}
+		output = r.output();
+		if (r.terminated() && !completed) {
+			completed = true;
+			accepted = r.accepted();
+			if (accepted) {
+				Notification.addNotification(machineAccepted);
+			} else {
+				Notification.addNotification(machineRejected);
 			}
 		}
-	}
-
-	public static void setStack(String stackRepresentation) {
-		stack = stackRepresentation;
 	}
 
 	protected static void stepForward() {
 		if (live) {
 			if (!(completed && visitedIndex == visited.size() - 1)) {
-				liveState = Model.stepForward();
+				StepResult r = Model.stepForward();
+				applyStepResult(r);
+				liveState = r.state();
 			}
 
 			if (visitedIndex == visited.size() - 1) {
@@ -151,7 +158,7 @@ public class Step {
 				visitedIndex--;
 				remainingInput = initialInput.substring(visitedIndex);
 				liveState = visited.get(visitedIndex);
-				Model.stepBackward(liveState);
+				applyStepResult(Model.stepBackward(liveState));
 			}
 		}
 	}
@@ -171,7 +178,7 @@ public class Step {
 					break;
 				case MEALY :
 				case MOORE :
-					p.text("Output: [" + com.github.micycle1.model.Model.getOutput() + "]", stepGUIPadding * 2, p.height - 30);
+					p.text("Output: [" + output + "]", stepGUIPadding * 2, p.height - 30);
 					break;
 			}
 			

@@ -40,6 +40,7 @@ import com.github.micycle1.commands.setColorState;
 import com.github.micycle1.commands.setColorStateSelected;
 import com.github.micycle1.commands.setColorTransition;
 import com.github.micycle1.model.Model;
+import com.github.micycle1.model.RunResult;
 import com.github.micycle1.p5.Notification;
 import processing.javafx.Access;
 import processing.javafx.PSurfaceFX;
@@ -353,6 +354,33 @@ public class Controller implements Initializable {
 		}
 	}
 
+	/**
+	 * Presents a fast-run result to the user. The model used to raise these notifications itself;
+	 * deciding how to show a result is the UI's job.
+	 */
+	private void present(RunResult result) {
+		switch (result.outcome()) {
+			case SUCCESS :
+				Notification.addNotification(Consts.notificationData.machineAccepted);
+				break;
+			case NOTACCEPTING :
+				Notification.addNotification(Consts.notificationData.machineRejected);
+				break;
+			case FAIL :
+				Notification.addNotification(Consts.notificationData.machineFailed);
+				break;
+			case COMPLETE :
+				// Transducers (Mealy/Moore) have no accept/reject, only an output tape.
+				if (PFLAP.mode == PFLAP.modes.MEALY || PFLAP.mode == PFLAP.modes.MOORE) {
+					Notification.addNotification("Machine Terminated",
+							"The machine terminated with output: " + result.output());
+				}
+				break;
+			default :
+				break;
+		}
+	}
+
 	@FXML
 	private void fastRun() {
 		if (Model.getInitialState() != -1) {
@@ -376,7 +404,7 @@ public class Controller implements Initializable {
 
 			switch (PFLAP.mode) {
 				case DFA :
-					Model.runMachine(result.get());
+					present(Model.run(result.get()));
 					break;
 				case DPA :
 					// todo
@@ -391,7 +419,7 @@ public class Controller implements Initializable {
 						}
 						if (stackSymbol.get().length() == 1) {
 							com.github.micycle1.model.Model.setInitialStackSymbol(stackSymbol.get().charAt(0)); // todo test for lambda
-							Model.runMachine(result.get());
+							present(Model.run(result.get()));
 						} else {
 							Notification.addNotification("Invalid Stack Symbol",
 									"Initial Stack Symbol must be single character.");
@@ -399,10 +427,10 @@ public class Controller implements Initializable {
 					} while (stackSymbol.get().length() != 1); // or set max length to 1?
 					break;
 				case MEALY :
-					Model.runMachine(result.get());
+					present(Model.run(result.get()));
 					break;
 				case MOORE :
-					Model.runMachine(result.get()); // todo check every state has symbol
+					present(Model.run(result.get())); // todo check every state has symbol
 					break;
 				default :
 					break;
