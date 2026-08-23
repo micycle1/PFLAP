@@ -7,15 +7,12 @@ import static com.github.micycle1.main.Consts.notificationData.machineRejected;
 import static com.github.micycle1.main.Functions.colorToRGB;
 import static com.github.micycle1.main.PFLAP.p;
 
-import java.util.ArrayList;
-
 import controlP5.Button;
 import controlP5.ControlEvent;
 import controlP5.ControlListener;
 
+import com.github.micycle1.automaton.StepSession;
 import com.github.micycle1.main.PFLAP.PApplet;
-import com.github.micycle1.automaton.AutomatonModel;
-import com.github.micycle1.automaton.StepResult;
 
 import com.github.micycle1.p5.Notification;
 
@@ -23,18 +20,14 @@ import processing.core.PConstants;
 import processing.core.PGraphics;
 
 /**
- * Call beginstep() when user clicks step-by-state.
+ * The step-mode overlay: the border, the buttons, and the input/stack/output readout.
+ * <p>
+ * The stepping logic itself lives in {@link StepSession}, which knows nothing about Processing.
+ * This class renders a session and raises the accept/reject notifications for it.
  * <p>Class is non-initialisable.<p/>
  */
 public class Step {
 
-	private static boolean live = false, completed = false, accepted;
-	private static String initialInput, remainingInput;
-	/** Stack/output rendering, as last reported by the machine. */
-	private static String stack = "", output = "";
-	private static Integer liveState;
-	private static ArrayList<Integer> visited;
-	private static int visitedIndex;
 	private static final Button closeStep, help;
 	private static PGraphics staticGUI;
 
@@ -79,115 +72,70 @@ public class Step {
 		//@formatter:on
 	}
 
+	private static StepSession session() {
+		return PApplet.app.stepSession();
+	}
+
 	public static void beginStep(String input) {
-		if (live) {
-			throw new IllegalStateException("End the live stepping sequence before starting another.");
-		}
+		session().begin(input);
 		closeStep.show();
 		help.show();
-		live = true;
-		liveState = PFLAP.PApplet.app.model().getInitialState();
-		initialInput = input;
-		remainingInput = initialInput;
-		stack = "";
-		output = "";
-		applyStepResult(PFLAP.PApplet.app.model().beginStep(input));
 		PFLAP.allowGUIInterraction = false;
-
-		visited = new ArrayList<>();
-		visited.add(liveState);
-		visitedIndex = 0;
+		announceIfTerminated();
 	}
 
 	protected static void endStep() {
-		live = false;
-		completed = false;
-		initialInput = null;
-		liveState = null;
+		session().end();
 		PFLAP.allowGUIInterraction = true;
 		closeStep.hide();
 		help.hide();
 	}
 
 	/**
-	 * Absorbs what the machine reported for a step. Replaces the old setMachineOutcome/setStack
-	 * back-calls that machines used to make into this class.
+	 * Raises the verdict notification once, on the step that reached it.
 	 */
-	private static void applyStepResult(StepResult r) {
-		if (r.stack() != null) {
-			stack = r.stack();
-		}
-		output = r.output();
-		if (r.terminated() && !completed) {
-			completed = true;
-			accepted = r.accepted();
-			if (accepted) {
-				Notification.addNotification(machineAccepted);
-			} else {
-				Notification.addNotification(machineRejected);
-			}
+	private static void announceIfTerminated() {
+		if (session().justTerminated()) {
+			Notification.addNotification(session().isAccepted() ? machineAccepted : machineRejected);
 		}
 	}
 
 	protected static void stepForward() {
-		if (live) {
-			if (!(completed && visitedIndex == visited.size() - 1)) {
-				StepResult r = PFLAP.PApplet.app.model().stepForward();
-				applyStepResult(r);
-				liveState = r.state();
-			}
-
-			if (visitedIndex == visited.size() - 1) {
-				if (completed) {
-					return;
-				}
-				visited.add(liveState);
-				visitedIndex += 1;
-			} else {
-				if (visitedIndex < visited.size() - 1) {
-					visitedIndex += 1;
-				}
-			}
-			remainingInput = initialInput.substring(visitedIndex);
-		}
+		session().forward();
+		announceIfTerminated();
 	}
 
 	protected static void stepBackward() {
-		if (live) {
-			if (visitedIndex > 0) {
-				visitedIndex--;
-				remainingInput = initialInput.substring(visitedIndex);
-				liveState = visited.get(visitedIndex);
-				applyStepResult(PFLAP.PApplet.app.model().stepBackward(liveState));
-			}
-		}
+		session().backward();
+		announceIfTerminated();
 	}
 
 	protected static void draw() {
-		if (live) {
+		StepSession s = session();
+		if (s.isLive()) {
 			p.image(staticGUI, 0, 0);
 			p.textSize(20);
 			p.fill(0, 0, 0);
 			p.textAlign(PConstants.LEFT, PConstants.BOTTOM);
-			p.text("Input: [" + remainingInput + "]", stepGUIPadding * 2, p.height - 50);
+			p.text("Input: [" + s.getRemainingInput() + "]", stepGUIPadding * 2, p.height - 50);
 			switch (PFLAP.mode) {
 				case DFA :
 					break;
 				case DPA :
-					p.text("Stack: [" + stack + "]", stepGUIPadding * 2, p.height - 30);
+					p.text("Stack: [" + s.getStack() + "]", stepGUIPadding * 2, p.height - 30);
 					break;
 				case MEALY :
 				case MOORE :
-					p.text("Output: [" + output + "]", stepGUIPadding * 2, p.height - 30);
+					p.text("Output: [" + s.getOutput() + "]", stepGUIPadding * 2, p.height - 30);
 					break;
 			}
-			
-			PApplet.view.highlightState(liveState, colorToRGB(255, 0, 255));// specify color
-			if (completed && visitedIndex == visited.size() - 1) {
-				if (accepted) {
-					PApplet.view.highlightState(liveState, colorToRGB(0, 255, 0));
+
+			PApplet.view.highlightState(s.getLiveState(), colorToRGB(255, 0, 255));// specify color
+			if (s.isAtVerdict()) {
+				if (s.isAccepted()) {
+					PApplet.view.highlightState(s.getLiveState(), colorToRGB(0, 255, 0));
 				} else {
-					PApplet.view.highlightState(liveState, colorToRGB(255, 0, 0));
+					PApplet.view.highlightState(s.getLiveState(), colorToRGB(255, 0, 0));
 				}
 			}
 		}

@@ -4,6 +4,7 @@ import com.github.micycle1.automaton.AutomatonModel;
 import com.github.micycle1.automaton.MachineFactory;
 import com.github.micycle1.automaton.MachineType;
 import com.github.micycle1.automaton.RunResult;
+import com.github.micycle1.automaton.StepSession;
 import com.github.micycle1.p5.DpaOptionsPanel;
 import com.github.micycle1.p5.Notification;
 import com.github.micycle1.transitionView.View;
@@ -21,6 +22,7 @@ public final class ApplicationController implements AppContext {
 	private final View view;
 	private final HistoryHandler history;
 	private final DpaOptionsPanel dpaOptionsPanel;
+	private final StepSession stepSession = new StepSession(model);
 
 	private MachineType type;
 
@@ -54,6 +56,10 @@ public final class ApplicationController implements AppContext {
 
 	public HistoryHandler history() {
 		return history;
+	}
+
+	public StepSession stepSession() {
+		return stepSession;
 	}
 
 	/**
