@@ -19,7 +19,8 @@ public final class Consts {
 
 	protected static final String directory = System.getProperty("user.dir");
 
-	public static final char lambda = 'λ';
+	/** @see com.github.micycle1.model.Symbols#LAMBDA */
+	public static final char lambda = com.github.micycle1.model.Symbols.LAMBDA;
 
 	public static enum notificationData {
 		// @formatter:off

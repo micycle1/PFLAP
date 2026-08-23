@@ -334,7 +334,7 @@ public class Controller implements Initializable {
 							return;
 						}
 						if (stackSymbol.get().length() == 1) {
-							com.github.micycle1.model.Model.setInitialStackSymbol(stackSymbol.get().charAt(0)); // todo test for lambda
+							Model.setDpaOptions(Model.getDpaOptions().withInitialStackSymbol(stackSymbol.get().charAt(0))); // todo test for lambda
 							Step.beginStep(result.get());
 						} else {
 							Notification.addNotification("Invalid Stack Symbol",
@@ -418,7 +418,7 @@ public class Controller implements Initializable {
 							return;
 						}
 						if (stackSymbol.get().length() == 1) {
-							com.github.micycle1.model.Model.setInitialStackSymbol(stackSymbol.get().charAt(0)); // todo test for lambda
+							Model.setDpaOptions(Model.getDpaOptions().withInitialStackSymbol(stackSymbol.get().charAt(0))); // todo test for lambda
 							present(Model.run(result.get()));
 						} else {
 							Notification.addNotification("Invalid Stack Symbol",

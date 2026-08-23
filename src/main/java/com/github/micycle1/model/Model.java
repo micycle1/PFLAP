@@ -11,7 +11,6 @@ import com.google.common.graph.MutableNetwork;
 import com.google.common.graph.NetworkBuilder;
 
 import com.github.micycle1.machines.DFA;
-import com.github.micycle1.machines.DPA;
 
 /**
  * Contains live machine, and data needed by machine to run
@@ -32,6 +31,8 @@ public final class Model {
 	private static int nextStateID = 0;
 
 	private static final List<ModelListener> listeners = new ArrayList<>();
+
+	private static DpaOptions dpaOptions = DpaOptions.defaults();
 
 	static {
 		transitionGraph = NetworkBuilder.directed().allowsParallelEdges(true).expectedNodeCount(50)
@@ -68,6 +69,7 @@ public final class Model {
 				.expectedEdgeCount(200).allowsSelfLoops(true).build();
 		acceptingStates.clear();
 		stateOutput.clear();
+		dpaOptions = DpaOptions.defaults();
 		initialState = -1;
 		nextStateID = 0;
 	}
@@ -143,10 +145,12 @@ public final class Model {
 		return new ArrayList<>(transitionGraph.incidentEdges(s));
 	}
 	
-	public static void setInitialStackSymbol(Character c) {
-		if (m instanceof DPA) {
-			((DPA) m).setInitialStackSymbol(c);
-		}
+	public static DpaOptions getDpaOptions() {
+		return dpaOptions;
+	}
+
+	public static void setDpaOptions(DpaOptions options) {
+		dpaOptions = options;
 	}
 
 	/**

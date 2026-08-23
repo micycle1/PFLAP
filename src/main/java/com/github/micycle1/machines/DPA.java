@@ -1,16 +1,11 @@
 package com.github.micycle1.machines;
 
-import static com.github.micycle1.main.Consts.lambda;
+import static com.github.micycle1.model.Symbols.LAMBDA;
 
 import java.util.LinkedList;
 import java.util.Queue;
 
-import controlP5.CallbackEvent;
-import controlP5.CallbackListener;
-import controlP5.Toggle;
-
-import com.github.micycle1.main.Functions;
-import com.github.micycle1.main.PFLAP;
+import com.github.micycle1.model.DpaOptions;
 import com.github.micycle1.model.LogicalTransition;
 import com.github.micycle1.model.Machine;
 import com.github.micycle1.model.Model;
@@ -25,67 +20,15 @@ import com.github.micycle1.model.StepResult;
 public class DPA implements Machine {
 
 	private Queue<Character> stack, previousStack;
-	private Character initialStackSymbol;
 	private String stepInput;
 	private int stepState, stepIndex; // index to slice stepinput
-
-	private static final Toggle toggleAcceptByStackEmpty, toggleAcceptByAcceptState;
-
-	static {
-		// @formatter:off
-		toggleAcceptByStackEmpty = 
-				PFLAP.cp5.addToggle("Accept by\nEmpty Stack")
-				.setValue(true)
-				.setColorLabel(0)
-				.setPosition(5, 5)
-				.setWidth(80)
-				.setColorActive(Functions.colorToRGB(0, 200, 0))
-				.setColorBackground(Functions.colorToRGB(200, 0, 0))
-				.setColorForeground(Functions.colorToRGB(0, 50, 0))
-				.addCallback(new CallbackListener() {
-					@Override
-					public void controlEvent(CallbackEvent event) {
-				        if (event.getAction() == 100 && !toggleAcceptByAcceptState.getBooleanValue() 
-				        		&& !toggleAcceptByStackEmpty.getBooleanValue()) {
-				        	toggleAcceptByAcceptState.toggle();
-				        }}})
-				;
-		toggleAcceptByAcceptState = 
-				PFLAP.cp5.addToggle("Accept by\nAccepting State")
-				.setValue(false)
-				.setColorLabel(0)
-				.setPosition(5, 55)
-				.setWidth(80)
-				.setColorActive(Functions.colorToRGB(0, 200, 0))
-				.setColorBackground(Functions.colorToRGB(200, 0, 0))
-				.setColorForeground(Functions.colorToRGB(0, 50, 0))
-				.addCallback(new CallbackListener() {
-					@Override
-					public void controlEvent(CallbackEvent event) {
-				        if (event.getAction() == 100 && !toggleAcceptByAcceptState.getBooleanValue() 
-				        		&& !toggleAcceptByStackEmpty.getBooleanValue()) {
-				        	toggleAcceptByStackEmpty.toggle();
-				        }}})
-				;
-		// @formatter:on
-	}
-
-	public static void hideUI() {
-		toggleAcceptByAcceptState.hide();
-		toggleAcceptByStackEmpty.hide();
-	}
-
-	public static void showUI() {
-		toggleAcceptByAcceptState.show();
-		toggleAcceptByStackEmpty.show();
-	}
 
 	public DPA() {
 		stack = new LinkedList<Character>();
 	}
 
-	public void setInitialStackSymbol(Character c) {
-		initialStackSymbol = c;
+	private DpaOptions options() {
+		return Model.getDpaOptions();
 	}
 
 	/**
@@ -102,7 +45,7 @@ public class DPA implements Machine {
 	@Override
 	public StepResult beginStep(String input) {
 		stack.clear();
-		stack.add(initialStackSymbol);
+		stack.add(options().initialStackSymbol());
 		stepState = Model.getInitialState();
 		stepInput = input;
 		stepIndex = 0;
@@ -120,11 +63,11 @@ public class DPA implements Machine {
 
 			boolean ok = false;
 			for (LogicalTransition t : Model.transitionGraph.outEdges(prevState)) {
-				if (t.getSymbol() == symbol && (t.getStackPop() == stack.peek() || t.getStackPop() == lambda)) {
+				if (t.getSymbol() == symbol && (t.getStackPop() == stack.peek() || t.getStackPop() == LAMBDA)) {
 					stack.poll();
 					stepState = t.head;
 					t.getStackPush().chars().forEach(c -> {
-						if (c != lambda) {
+						if (c != LAMBDA) {
 							stack.add((char) c);
 						}
 					});
@@ -139,8 +82,9 @@ public class DPA implements Machine {
 			return StepResult.running(stepState).withStack(renderStack());
 
 		} else {
-			boolean accepted = (Model.isAccepting(stepState) && toggleAcceptByAcceptState.getBooleanValue())
-					|| (stack.isEmpty() && toggleAcceptByStackEmpty.getBooleanValue());
+			DpaOptions opts = options();
+			boolean accepted = (Model.isAccepting(stepState) && opts.acceptByAcceptingState())
+					|| (stack.isEmpty() && opts.acceptByEmptyStack());
 			stepState = prevState;
 			return StepResult.terminated(prevState, accepted).withStack(renderStack());
 		}
@@ -167,10 +111,10 @@ public class DPA implements Machine {
 			symbol = input.charAt(0);
 			boolean ok = false;
 			for (LogicalTransition t : Model.transitionGraph.outEdges(s)) {
-				if (t.getSymbol() == symbol && (t.getStackPop() == stack.peek() || t.getStackPop() == lambda)) {
+				if (t.getSymbol() == symbol && (t.getStackPop() == stack.peek() || t.getStackPop() == LAMBDA)) {
 					stack.poll();
 					t.getStackPush().chars().forEach(c -> {
-						if (c != lambda) {
+						if (c != LAMBDA) {
 							stack.add((char) c);
 						}
 					});
@@ -186,7 +130,7 @@ public class DPA implements Machine {
 		}
 		// BUG (preserved): this only consults toggleAcceptByAcceptState, so with accept-by-empty-
 		// stack selected alone run() can never return SUCCESS. stepForward() tests both toggles.
-		if (toggleAcceptByAcceptState.getBooleanValue() && (Model.acceptingStates.contains(s) || stack.isEmpty())) {
+		if (options().acceptByAcceptingState() && (Model.acceptingStates.contains(s) || stack.isEmpty())) {
 			return RunResult.of(Outcome.SUCCESS);
 		} else {
 			return RunResult.of(Outcome.NOTACCEPTING);

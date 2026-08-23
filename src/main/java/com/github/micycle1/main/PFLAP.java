@@ -30,6 +30,7 @@ import com.github.micycle1.machines.Moore;
 import com.github.micycle1.model.Model;
 
 import com.github.micycle1.p5.AbstractArrow;
+import com.github.micycle1.p5.DpaOptionsPanel;
 import com.github.micycle1.p5.Notification;
 import com.github.micycle1.p5.SelectionBox;
 import com.github.micycle1.p5.State;
@@ -97,6 +98,7 @@ public final class PFLAP {
 		private double zoomPanScalep;
 
 		public static View view;
+		private static DpaOptionsPanel dpaOptionsPanel;
 
 		public static Controller controller;
 
@@ -173,6 +175,8 @@ public final class PFLAP {
 			mode = modes.DFA;
 			view = new View(this);
 			Model.addListener(view);
+			dpaOptionsPanel = new DpaOptionsPanel();
+			dpaOptionsPanel.hide();
 			historyList = new HistoryList();
 
 			zoomPanScalep = zoomPan.getZoomScale();
@@ -263,14 +267,14 @@ public final class PFLAP {
 			arrowHeadState = null;
 			dragState = null;
 			drawingArrow = false;
-			DPA.hideUI();
+			dpaOptionsPanel.hide();
 			switch (mode) {
 				case DFA :
 					Model.reset(new DFA());
 					break;
 				case DPA :
 					Model.reset(new DPA());
-					DPA.showUI();
+					dpaOptionsPanel.show();
 					break;
 				case MEALY :
 					Model.reset(new Mealy());
